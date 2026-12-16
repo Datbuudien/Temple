@@ -88,7 +88,7 @@ public static class TempleColliderBuilder
         return false;
     }
 
-    private static float GetSeeThroughShare(Renderer renderer)
+    public static float GetSeeThroughShare(Renderer renderer)
     {
         MeshFilter filter = renderer.GetComponent<MeshFilter>();
         if (filter == null || filter.sharedMesh == null)

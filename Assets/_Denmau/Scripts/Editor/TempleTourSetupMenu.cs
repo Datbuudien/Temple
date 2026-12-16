@@ -14,6 +14,7 @@ using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
 public static class TempleTourSetupMenu
 {
     private const string MENU_SETUP = "Tools/DenMau/Setup Temple Tour";
+    private const string MENU_REBUILD_PORTALS = "Tools/DenMau/Rebuild Temple Portals";
     private const string DIALOG_TITLE = "Setup Temple Tour";
     private const string DIALOG_OK = "OK";
     private const string LOG_PREFIX = "[TempleTourSetup]";
@@ -34,6 +35,7 @@ public static class TempleTourSetupMenu
     private const string LABEL_BACK_TO_GROUNDS = "Back to Temple Grounds";
     private const string BASE_COLOR_PROPERTY = "_BaseColor";
     private const string COLOR_PROPERTY = "_Color";
+    private const string SCRIPT_PROPERTY = "m_Script";
     private const float LABEL_HEIGHT = 1.5f;
     private const float LABEL_FONT_SIZE = 1.6f;
     private const float LABEL_BACK_OFFSET = 0.02f;
@@ -84,6 +86,37 @@ public static class TempleTourSetupMenu
         }
 
         EditorUtility.DisplayDialog(DIALOG_TITLE, $"{Setup(SceneManager.GetActiveScene())}\nPress Ctrl+S to save the scene.", DIALOG_OK);
+    }
+
+    // Rieng 2 cong: khong dung toi teleport pad da chinh tay
+    [MenuItem(MENU_REBUILD_PORTALS)]
+    private static void RebuildPortalsFromMenu()
+    {
+        if (Application.isPlaying)
+        {
+            EditorUtility.DisplayDialog(DIALOG_TITLE, "Stop Play Mode first.", DIALOG_OK);
+            return;
+        }
+
+        EditorUtility.DisplayDialog(DIALOG_TITLE, $"{RebuildPortals(SceneManager.GetActiveScene())}\nPress Ctrl+S to save the scene.", DIALOG_OK);
+    }
+
+    public static string RebuildPortals(Scene scene)
+    {
+        GameObject grounds = FindRoot(scene, GROUNDS_NAME);
+        GameObject temple = FindRoot(scene, TEMPLE_NAME);
+        GameObject padPrefab = LoadPadPrefab();
+        if (grounds == null || temple == null || padPrefab == null)
+        {
+            return $"Nothing changed. Open the VrMain scene first. Needed: '{GROUNDS_NAME}', '{TEMPLE_NAME}' and {PAD_PREFAB_PATH}.";
+        }
+
+        Undo.SetCurrentGroupName(UNDO_NAME);
+        int undoGroup = Undo.GetCurrentGroup();
+        BuildPortals(scene, padPrefab, grounds.transform, temple.transform);
+        Undo.CollapseUndoOperations(undoGroup);
+        EditorSceneManager.MarkSceneDirty(scene);
+        return "Both temple portals were rebuilt. Teleport pads were not touched.";
     }
 
     public static string Setup(Scene scene)
@@ -192,8 +225,6 @@ public static class TempleTourSetupMenu
         return endpoint.transform;
     }
 
-    // TeleportationAnchor dua nguoi choi toi Teleport Anchor Transform -> tro no sang diem den o model kia
-    // la thanh cong dich chuyen, khong can script chay trong game
     private static void CreatePortal(Transform parent, GameObject padPrefab, Material material, string portalName, string label,
         Vector3 position, float yaw, Transform endpoint)
     {
@@ -201,8 +232,8 @@ public static class TempleTourSetupMenu
         portal.name = portalName;
         portal.transform.SetPositionAndRotation(position + Vector3.up * PORTAL_SURFACE_OFFSET, Quaternion.Euler(0f, yaw, 0f));
 
-        TeleportationAnchor anchor = portal.GetComponentInChildren<TeleportationAnchor>(true);
-        anchor.teleportAnchorTransform = endpoint;
+        TemplePortalAnchor anchor = ReplaceWithPortalAnchor(portal);
+        VrMenuBuilder.AssignReference(anchor, "destination", endpoint);
         anchor.matchOrientation = MatchOrientation.TargetUpAndForward;
         anchor.matchDirectionalInput = false;
         PrefabUtility.RecordPrefabInstancePropertyModifications(anchor);
@@ -223,6 +254,51 @@ public static class TempleTourSetupMenu
         text.alignment = TextAlignmentOptions.Center;
         text.color = PORTAL_COLOR;
         CreateLabelBack(labelObject.transform, text.GetPreferredValues(label));
+    }
+
+    // Prefab be dung TeleportationAnchor thuong -> doi sang TemplePortalAnchor, giu nguyen thong so va moi cho dang tro toi no
+    private static TemplePortalAnchor ReplaceWithPortalAnchor(GameObject portal)
+    {
+        TeleportationAnchor oldAnchor = portal.GetComponentInChildren<TeleportationAnchor>(true);
+        TemplePortalAnchor newAnchor = oldAnchor.gameObject.AddComponent<TemplePortalAnchor>();
+        SerializedObject target = new SerializedObject(newAnchor);
+        SerializedProperty source = new SerializedObject(oldAnchor).GetIterator();
+        bool enterChildren = true;
+        while (source.NextVisible(enterChildren))
+        {
+            enterChildren = false;
+            if (source.propertyPath != SCRIPT_PROPERTY)
+            {
+                target.CopyFromSerializedProperty(source);
+            }
+        }
+
+        target.ApplyModifiedPropertiesWithoutUndo();
+        foreach (Component component in portal.GetComponentsInChildren<Component>(true))
+        {
+            if (component != oldAnchor && component != newAnchor)
+            {
+                RedirectReferences(component, oldAnchor, newAnchor);
+            }
+        }
+
+        Object.DestroyImmediate(oldAnchor);
+        return newAnchor;
+    }
+
+    private static void RedirectReferences(Component component, Object from, Object to)
+    {
+        SerializedObject serialized = new SerializedObject(component);
+        SerializedProperty property = serialized.GetIterator();
+        while (property.Next(true))
+        {
+            if (property.propertyType == SerializedPropertyType.ObjectReference && property.objectReferenceValue == from)
+            {
+                property.objectReferenceValue = to;
+            }
+        }
+
+        serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 
     // Tuong den mau trang: khong co nen toi thi khong doc duoc chu
@@ -330,13 +406,20 @@ public static class TempleTourSetupMenu
         }
     }
 
+    // Chi tinh san cua model: teleport pad cu con nam do cung co collider, do trung no thi diem den bi nang len
     private static Vector3 ToGround(Transform model, Vector3 localPosition)
     {
         Vector3 position = model.TransformPoint(localPosition);
-        if (Physics.Raycast(position + Vector3.up * GROUND_PROBE_HEIGHT, Vector3.down, out RaycastHit hit, GROUND_PROBE_LENGTH,
-            Physics.AllLayers, QueryTriggerInteraction.Ignore))
+        RaycastHit[] hits = Physics.RaycastAll(position + Vector3.up * GROUND_PROBE_HEIGHT, Vector3.down, GROUND_PROBE_LENGTH,
+            Physics.AllLayers, QueryTriggerInteraction.Ignore);
+        float nearest = float.MaxValue;
+        foreach (RaycastHit hit in hits)
         {
-            return hit.point;
+            if (hit.distance < nearest && hit.transform.IsChildOf(model))
+            {
+                nearest = hit.distance;
+                position = hit.point;
+            }
         }
 
         return position;
