@@ -5,16 +5,14 @@ using Unity.XR.CoreUtils;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
 
-// Dung minimap tron tren tay cam trai (nut Y): chup anh tu tren xuong cho tung khu, dat cham xanh tai moi pad / cong teleport.
-// Noi that den chinh chup voi camera dat duoi mai (cat o FLOOR + INTERIOR_CUT_HEIGHT) de thay mat bang ben trong.
+// Dung minimap chu nhat tren tay cam trai (nut Y) kieu ban do dan duong: MinimapPainter ve lop duong di / cong trinh / cay,
+// them cham xanh tai moi pad / cong teleport va nhan ten tung cho (lay tu Data/Minimap/MinimapLabels.asset).
 // Chay lai sau khi doi / them pad, dung lai cong, hay Apply Quest Optimizations (TempleAreaCulling cho biet pad nao thuoc khu nao).
-// Minimap dung lai tu dau moi lan chay (chinh tay se mat)
+// Minimap dung lai tu dau moi lan chay (chinh tay se mat); chu thich nut tay cam cung dung lai de co dong "Y Map"
 public static class MinimapBuilder
 {
     private const string MENU_BUILD = "Tools/DenMau/Build Minimap";
@@ -29,53 +27,99 @@ public static class MinimapBuilder
     private const string TEMPLE_MAP_PATH = TEXTURE_FOLDER + "/Minimap_Temple.png";
     private const string CIRCLE_PATH = TEXTURE_FOLDER + "/MinimapCircle.png";
     private const string ARROW_PATH = TEXTURE_FOLDER + "/MinimapArrow.png";
+    private const string LABEL_FOLDER_PARENT = "Assets/_Denmau/Data";
+    private const string LABEL_FOLDER_NAME = "Minimap";
+    private const string LABEL_SET_PATH = LABEL_FOLDER_PARENT + "/" + LABEL_FOLDER_NAME + "/MinimapLabels.asset";
 
-    // Chup 2048 roi import toi da 1024: Unity thu nho lai = khu rang cua
-    private const int CAPTURE_PIXELS = 2048;
     private const int MAP_MAX_SIZE = 1024;
     private const int ICON_PIXELS = 256;
     private const int ICON_SUPERSAMPLE = 4;
-    // Chup voi LOD net nhat: camera truc giao thay vat rat nho nen se chon muc tho
-    private const float CAPTURE_LOD_BIAS = 20f;
     private const float GROUNDS_MARGIN = 4f;
     private const float TEMPLE_MARGIN = 1f;
-    private const float GROUNDS_CAMERA_LIFT = 5f;
-    // Duoi xa nhat cua xa / lintel de thay tuong, bo mai
+    private const float GROUNDS_RAY_LIFT = 5f;
+    // Tia bat dau duoi xa / lintel: thay tuong va do dac, bo mai
     private const float INTERIOR_CUT_HEIGHT = 2f;
-    private const float CAPTURE_DEPTH_PADDING = 1f;
-    private static readonly Color MAP_BACKGROUND = new Color(0.16f, 0.2f, 0.15f, 1f);
+    private const float RAY_DEPTH_PADDING = 1f;
 
     private const string ROOT_NAME = "Minimap";
-    // Canvas 400 x 400 don vi, rong 0.2 m tren tay
-    private const float CANVAS_SIZE = 400f;
-    private const float MAP_DIAMETER_METERS = 0.2f;
-    private const float FRAME_SIZE = 400f;
-    private const float RADAR_RADIUS = 190f;
-    private const float ARROW_SIZE = 38f;
-    private const float DOT_SIZE = 16f;
-    private const float PORTAL_DOT_SCALE = 1.4f;
-    private const float NORTH_RADIUS = 168f;
-    private const float NORTH_SIZE = 34f;
-    private const float NORTH_FONT_SIZE = 26f;
+    // Canvas 480 x 340 don vi, 1 don vi = 0.5 mm: khung 24 x 17 cm tren tay
+    private const float CANVAS_WIDTH = 480f;
+    private const float CANVAS_HEIGHT = 340f;
+    private const float CANVAS_SCALE = 0.0005f;
+    private const float FRAME_BORDER = 8f;
+    private const float VIEW_HALF_HEIGHT = (CANVAS_HEIGHT - FRAME_BORDER * 2f) * 0.5f;
+    private const float ARROW_SIZE = 30f;
+    private const float ARROW_OUTLINE = 8f;
+    private const float DOT_SIZE = 13f;
+    private const float DOT_OUTLINE = 4f;
+    private const float PORTAL_DOT_SCALE = 1.5f;
+    private const float LABEL_FONT_SIZE = 17f;
+    private const float LABEL_WIDTH = 220f;
+    private const float LABEL_HEIGHT = 40f;
+    private const float SHADOW_OFFSET = 1.5f;
+    private const float TITLE_FONT_SIZE = 20f;
+    private const float TITLE_MARGIN = 10f;
+    private const float COMPASS_SIZE = 50f;
+    private const float COMPASS_MARGIN = 10f;
+    private const float NEEDLE_SIZE = 22f;
+    private const float NEEDLE_OFFSET = -4f;
+    private const float NORTH_FONT_SIZE = 14f;
+    private const float NORTH_OFFSET = 15f;
     private const string NORTH_TEXT = "N";
+    private const string GROUNDS_TITLE = "Temple Grounds";
+    private const string TEMPLE_TITLE = "Main Temple";
+    private const string ENTRANCE_LABEL = "Main Temple";
+    private const string EXIT_LABEL = "Exit";
+    // Nhan cong dat lech len 1 chut de khong de len cham
+    private const float PORTAL_LABEL_OFFSET = 18f;
     // Tren va truoc tay cam, nghieng ve phia mat nguoi choi
-    private static readonly Vector3 MOUNT_POSITION = new Vector3(0f, 0.06f, 0.04f);
+    private static readonly Vector3 MOUNT_POSITION = new Vector3(0f, 0.09f, 0.06f);
     private static readonly Vector3 MOUNT_ROTATION = new Vector3(50f, 0f, 0f);
     private const float GROUNDS_VIEW_RADIUS = 30f;
     private const float TEMPLE_VIEW_RADIUS = 7f;
 
-    private static readonly Color FRAME_COLOR = new Color(0.08f, 0.08f, 0.08f, 0.9f);
-    private static readonly Color DOT_COLOR = new Color(0.2f, 0.9f, 0.3f, 1f);
+    private static readonly Color FRAME_COLOR = new Color(0.06f, 0.07f, 0.08f, 0.95f);
+    private static readonly Color VIEWPORT_COLOR = new Color32(28, 32, 36, 255);
+    private static readonly Color DOT_COLOR = new Color(0.2f, 0.9f, 0.35f, 1f);
+    private static readonly Color OUTLINE_COLOR = new Color(0.05f, 0.05f, 0.05f, 1f);
     private static readonly Color ARROW_COLOR = new Color(1f, 0.85f, 0.2f, 1f);
-    private static readonly Color NORTH_BACKGROUND = new Color(0f, 0f, 0f, 0.6f);
+    private static readonly Color SHADOW_COLOR = new Color(0f, 0f, 0f, 0.85f);
+    private static readonly Color COMPASS_COLOR = new Color(0f, 0f, 0f, 0.7f);
+    private static readonly Color NEEDLE_COLOR = new Color(0.9f, 0.25f, 0.2f, 1f);
+
+    // Ten object lay tu model (glTF giu ten node), chu tieng Anh: nguoi dung sua trong asset
+    private static readonly string[,] DEFAULT_LABELS =
+    {
+        { "Front Hall", "nhachinhtruoc", "0" },
+        { "Rear Hall", "nhachinhsau", "0" },
+        { "Left Wing", "nhaphutrai", "0" },
+        { "Right Wing", "nhaphuphai", "0" },
+        { "Storehouse", "nhakho", "0" },
+        { "Restroom", "nhavs", "0" },
+        { "Incense House", "nhadotnhang", "0" },
+        { "Rock Garden", "hon non bo", "0" },
+        { "Flagpole", "CotCo", "0" },
+        { "Tomb", "phanmo", "0" },
+        { "Garden", "tieucanh", "0" },
+        { "Old Vehicles", "Xe", "0" },
+        { "Main Altar", "banthoto", "1" },
+        { "Left Altar", "banthotrai2 1", "1" },
+        { "Right Altar", "banthophai2 1", "1" },
+        { "Palanquin", "KIEU", "1" },
+        { "Great Bell", "chuongto", "1" },
+        { "Donation Box", "homcongduc", "1" },
+    };
 
     private sealed class AreaMap
     {
         public Vector2 Center;
         public float Size;
+        public float Floor;
         public Texture2D Texture;
+        public string PaintNote;
         public List<Vector3> Pads = new List<Vector3>();
         public List<Vector3> Portals = new List<Vector3>();
+        public List<KeyValuePair<string, Vector3>> Labels = new List<KeyValuePair<string, Vector3>>();
     }
 
     [MenuItem(MENU_BUILD)]
@@ -91,6 +135,7 @@ public static class MinimapBuilder
         XROrigin rig = TempleTourSetupMenu.FindInScene<XROrigin>(scene);
         InputReader inputReader = TempleTourSetupMenu.FindInScene<InputReader>(scene);
         TempleAreaCulling culling = TempleTourSetupMenu.FindInScene<TempleAreaCulling>(scene);
+        VrMenuPanel menuPanel = TempleTourSetupMenu.FindInScene<VrMenuPanel>(scene);
         GameObject grounds = TempleTourSetupMenu.FindGrounds(scene);
         GameObject temple = TempleTourSetupMenu.FindTemple(scene);
         Transform leftHand = rig != null ? ControllerHintBuilder.FindDeep(rig.transform, ControllerHintBuilder.LEFT_CONTROLLER_NAME) : null;
@@ -102,24 +147,36 @@ public static class MinimapBuilder
             return;
         }
 
-        EnsureFolder();
+        EnsureFolder(TEXTURE_FOLDER_PARENT, TEXTURE_FOLDER_NAME);
+        EnsureFolder(LABEL_FOLDER_PARENT, LABEL_FOLDER_NAME);
+        MinimapLabelSet labelSet = LoadOrCreateLabelSet();
         Sprite circle = CreateIcon(CIRCLE_PATH, IsInsideCircle);
         Sprite arrow = CreateIcon(ARROW_PATH, IsInsideArrow);
 
         SerializedObject cullingData = new SerializedObject(culling);
         AreaMap groundsMap = CollectArea(cullingData, "groundsObjects", "portalsIntoTemple");
         AreaMap templeMap = CollectArea(cullingData, "templeObjects", "portalsToGrounds");
-        CaptureGrounds(scene, grounds, groundsMap);
-        CaptureTemple(scene, temple, templeMap);
+        PaintArea(scene, grounds, groundsMap, false, GROUNDS_MAP_PATH);
+        PaintArea(scene, temple, templeMap, true, TEMPLE_MAP_PATH);
+
+        List<string> missingLabels = new List<string>();
+        CollectLabels(labelSet, grounds, false, groundsMap, missingLabels);
+        CollectLabels(labelSet, temple, true, templeMap, missingLabels);
 
         MinimapPanel panel = BuildUi(rig, leftHand, inputReader, culling, circle, arrow, groundsMap, templeMap);
+        string hints = ControllerHintBuilder.Build(rig, menuPanel);
         EditorSceneManager.MarkSceneDirty(scene);
         Selection.activeObject = panel;
+
+        string missingNote = missingLabels.Count > 0
+            ? $"\nLabels skipped (object not found): {string.Join(", ", missingLabels)}."
+            : string.Empty;
         EditorUtility.DisplayDialog(DIALOG_TITLE,
-            $"Minimap built on the left controller (button Y, key M in the Editor).\n" +
-            $"Grounds: {groundsMap.Pads.Count} pads, {groundsMap.Portals.Count} portal(s), map {groundsMap.Size:F0} m.\n" +
-            $"Main temple: {templeMap.Pads.Count} pads, {templeMap.Portals.Count} portal(s), map {templeMap.Size:F0} m.\n" +
-            "Press Ctrl+S to save the scene.", DIALOG_OK);
+            "Minimap built on the left controller (button Y, key M in the Editor).\n" +
+            $"Grounds: {groundsMap.Pads.Count} pads, {groundsMap.Portals.Count} portal(s), {groundsMap.Labels.Count} labels, map {groundsMap.Size:F0} m ({groundsMap.PaintNote}).\n" +
+            $"Main temple: {templeMap.Pads.Count} pads, {templeMap.Portals.Count} portal(s), {templeMap.Labels.Count} labels, map {templeMap.Size:F0} m ({templeMap.PaintNote}).\n" +
+            $"Controller hints rebuilt: {hints}{missingNote}\n" +
+            $"Edit place names in {LABEL_SET_PATH}.\nPress Ctrl+S to save the scene.", DIALOG_OK);
     }
 
     // Pad thuoc khu nao lay theo nhom TempleAreaCulling bat / tat; cong nam o khu ma no dua di (cong vao den nam ngoai san)
@@ -157,20 +214,51 @@ public static class MinimapBuilder
         return area;
     }
 
-    private static void CaptureGrounds(Scene scene, GameObject model, AreaMap area)
+    // Chi de lai model can ve + mat troi: pad, rig, chim, den dem, model kia (chong toa do) deu tat tam de tia / NavMesh khong trung
+    private static void PaintArea(Scene scene, GameObject model, AreaMap area, bool isInterior, string path)
     {
         Bounds bounds = GetAreaBounds(model, area);
-        SetSquare(area, bounds, GROUNDS_MARGIN);
-        float top = bounds.max.y + GROUNDS_CAMERA_LIFT;
-        area.Texture = Capture(scene, model, area, top, bounds.min.y - CAPTURE_DEPTH_PADDING, GROUNDS_MAP_PATH);
-    }
+        area.Center = new Vector2(bounds.center.x, bounds.center.z);
+        area.Size = Mathf.Max(bounds.size.x, bounds.size.z) + (isInterior ? TEMPLE_MARGIN : GROUNDS_MARGIN) * 2f;
+        area.Floor = GetFloorHeight(area, bounds);
 
-    private static void CaptureTemple(Scene scene, GameObject model, AreaMap area)
-    {
-        Bounds bounds = GetAreaBounds(model, area);
-        SetSquare(area, bounds, TEMPLE_MARGIN);
-        float floor = GetFloorHeight(area, bounds);
-        area.Texture = Capture(scene, model, area, floor + INTERIOR_CUT_HEIGHT, floor - CAPTURE_DEPTH_PADDING, TEMPLE_MAP_PATH);
+        List<Vector3> seeds = new List<Vector3>(area.Pads);
+        seeds.AddRange(area.Portals);
+        MinimapPainter.Request request = new MinimapPainter.Request
+        {
+            Model = model,
+            Center = area.Center,
+            Size = area.Size,
+            RayTop = isInterior ? area.Floor + INTERIOR_CUT_HEIGHT : bounds.max.y + GROUNDS_RAY_LIFT,
+            RayBottom = bounds.min.y - RAY_DEPTH_PADDING,
+            IsInterior = isInterior,
+            FloorHeight = area.Floor,
+            Seeds = seeds,
+            Path = path,
+        };
+
+        List<GameObject> hidden = new List<GameObject>();
+        bool modelWasActive = model.activeSelf;
+        try
+        {
+            HideOtherRoots(scene, model, hidden);
+            model.SetActive(true);
+            area.PaintNote = MinimapPainter.Paint(request);
+        }
+        finally
+        {
+            model.SetActive(modelWasActive);
+            foreach (GameObject item in hidden)
+            {
+                item.SetActive(true);
+            }
+
+            Physics.SyncTransforms();
+        }
+
+        AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+        ConfigureTexture(path, false, MAP_MAX_SIZE);
+        area.Texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
     }
 
     // Pad nam tren san: lay pad thap nhat lam mat san, khong co pad thi lay day model
@@ -188,17 +276,9 @@ public static class MinimapBuilder
     private static Bounds GetAreaBounds(GameObject model, AreaMap area)
     {
         Bounds bounds = new Bounds(model.transform.position, Vector3.zero);
-        bool hasBounds = false;
-        foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>(true))
+        if (TryGetRendererBounds(model, out Bounds modelBounds))
         {
-            if (!hasBounds)
-            {
-                bounds = renderer.bounds;
-                hasBounds = true;
-                continue;
-            }
-
-            bounds.Encapsulate(renderer.bounds);
+            bounds = modelBounds;
         }
 
         foreach (Vector3 point in area.Pads)
@@ -214,81 +294,23 @@ public static class MinimapBuilder
         return bounds;
     }
 
-    private static void SetSquare(AreaMap area, Bounds bounds, float margin)
+    private static bool TryGetRendererBounds(GameObject target, out Bounds bounds)
     {
-        area.Center = new Vector2(bounds.center.x, bounds.center.z);
-        area.Size = Mathf.Max(bounds.size.x, bounds.size.z) + margin * 2f;
-    }
-
-    // Chi de lai model can chup + mat troi: pad, rig, chim, den dem, model kia (chong toa do) deu tat tam
-    private static Texture2D Capture(Scene scene, GameObject model, AreaMap area, float top, float bottom, string path)
-    {
-        List<GameObject> hidden = new List<GameObject>();
-        bool modelWasActive = model.activeSelf;
-        float lodBias = QualitySettings.lodBias;
-        GameObject cameraObject = new GameObject("MinimapCaptureCamera");
-        cameraObject.hideFlags = HideFlags.HideAndDontSave;
-        RenderTexture target = new RenderTexture(CAPTURE_PIXELS, CAPTURE_PIXELS, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-        try
+        bounds = new Bounds(target.transform.position, Vector3.zero);
+        bool hasBounds = false;
+        foreach (Renderer renderer in target.GetComponentsInChildren<Renderer>(true))
         {
-            HideOtherRoots(scene, model, hidden);
-            model.SetActive(true);
-            QualitySettings.lodBias = CAPTURE_LOD_BIAS;
-
-            Camera camera = cameraObject.AddComponent<Camera>();
-            camera.enabled = false;
-            camera.orthographic = true;
-            camera.orthographicSize = area.Size * 0.5f;
-            camera.aspect = 1f;
-            camera.transform.SetPositionAndRotation(new Vector3(area.Center.x, top, area.Center.y), Quaternion.Euler(90f, 0f, 0f));
-            camera.nearClipPlane = 0.01f;
-            camera.farClipPlane = top - bottom;
-            camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = MAP_BACKGROUND;
-            camera.stereoTargetEye = StereoTargetEyeMask.None;
-            UniversalAdditionalCameraData cameraData = camera.GetUniversalAdditionalCameraData();
-            // Mai / tuong cao hon cho cat van do bong xuong san neu de bong
-            cameraData.renderShadows = false;
-            cameraData.renderPostProcessing = false;
-
-            RenderPipeline.StandardRequest request = new RenderPipeline.StandardRequest { destination = target };
-            if (RenderPipeline.SupportsRenderRequest(camera, request))
+            if (!hasBounds)
             {
-                RenderPipeline.SubmitRenderRequest(camera, request);
-            }
-            else
-            {
-                camera.targetTexture = target;
-                camera.Render();
-                camera.targetTexture = null;
+                bounds = renderer.bounds;
+                hasBounds = true;
+                continue;
             }
 
-            RenderTexture previous = RenderTexture.active;
-            RenderTexture.active = target;
-            Texture2D image = new Texture2D(CAPTURE_PIXELS, CAPTURE_PIXELS, TextureFormat.RGB24, false, false);
-            image.ReadPixels(new Rect(0, 0, CAPTURE_PIXELS, CAPTURE_PIXELS), 0, 0);
-            image.Apply();
-            RenderTexture.active = previous;
-            File.WriteAllBytes(path, image.EncodeToPNG());
-            Object.DestroyImmediate(image);
-        }
-        finally
-        {
-            QualitySettings.lodBias = lodBias;
-            model.SetActive(modelWasActive);
-            foreach (GameObject item in hidden)
-            {
-                item.SetActive(true);
-            }
-
-            Object.DestroyImmediate(cameraObject);
-            target.Release();
-            Object.DestroyImmediate(target);
+            bounds.Encapsulate(renderer.bounds);
         }
 
-        AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
-        ConfigureTexture(path, false, MAP_MAX_SIZE);
-        return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        return hasBounds;
     }
 
     private static void HideOtherRoots(Scene scene, GameObject model, List<GameObject> hidden)
@@ -318,6 +340,49 @@ public static class MinimapBuilder
         return false;
     }
 
+    private static MinimapLabelSet LoadOrCreateLabelSet()
+    {
+        MinimapLabelSet labelSet = AssetDatabase.LoadAssetAtPath<MinimapLabelSet>(LABEL_SET_PATH);
+        if (labelSet != null)
+        {
+            return labelSet;
+        }
+
+        List<MinimapLabelSet.Entry> entries = new List<MinimapLabelSet.Entry>();
+        for (int i = 0; i < DEFAULT_LABELS.GetLength(0); i++)
+        {
+            entries.Add(new MinimapLabelSet.Entry(DEFAULT_LABELS[i, 0], DEFAULT_LABELS[i, 1], DEFAULT_LABELS[i, 2] == "1"));
+        }
+
+        labelSet = ScriptableObject.CreateInstance<MinimapLabelSet>();
+        labelSet.SetEntries(entries);
+        AssetDatabase.CreateAsset(labelSet, LABEL_SET_PATH);
+        AssetDatabase.SaveAssets();
+        return labelSet;
+    }
+
+    // Nhan dat o tam hop bao cua object (ca cac con); cong teleport them nhan rieng
+    private static void CollectLabels(MinimapLabelSet labelSet, GameObject model, bool isInterior, AreaMap area, List<string> missing)
+    {
+        foreach (MinimapLabelSet.Entry entry in labelSet.Entries)
+        {
+            if (entry.InMainTemple != isInterior || string.IsNullOrEmpty(entry.Text) || string.IsNullOrEmpty(entry.ObjectName))
+            {
+                continue;
+            }
+
+            Transform target = ControllerHintBuilder.FindDeep(model.transform, entry.ObjectName);
+            if (target == null)
+            {
+                missing.Add(entry.ObjectName);
+                continue;
+            }
+
+            Vector3 position = TryGetRendererBounds(target.gameObject, out Bounds bounds) ? bounds.center : target.position;
+            area.Labels.Add(new KeyValuePair<string, Vector3>(entry.Text, position));
+        }
+    }
+
     private static MinimapPanel BuildUi(XROrigin rig, Transform leftHand, InputReader inputReader, TempleAreaCulling culling,
         Sprite circle, Sprite arrow, AreaMap groundsMap, AreaMap templeMap)
     {
@@ -328,35 +393,36 @@ public static class MinimapBuilder
         root.transform.SetLocalPositionAndRotation(MOUNT_POSITION, Quaternion.Euler(MOUNT_ROTATION));
 
         // Khong co GraphicRaycaster: chi de xem, tia tay cam khong bam vao
-        RectTransform canvasRect = CreateRect("MinimapCanvas", root.transform, Vector2.one * CANVAS_SIZE);
+        Vector2 canvasSize = new Vector2(CANVAS_WIDTH, CANVAS_HEIGHT);
+        RectTransform canvasRect = CreateRect("MinimapCanvas", root.transform, canvasSize);
         Canvas canvas = canvasRect.gameObject.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.WorldSpace;
-        canvasRect.sizeDelta = Vector2.one * CANVAS_SIZE;
-        canvasRect.localScale = Vector3.one * (MAP_DIAMETER_METERS / CANVAS_SIZE);
+        canvas.worldCamera = rig.Camera;
+        canvasRect.sizeDelta = canvasSize;
+        canvasRect.localScale = Vector3.one * CANVAS_SCALE;
         canvasRect.localPosition = Vector3.zero;
         canvasRect.localRotation = Quaternion.identity;
 
-        CreateImage("Frame", canvasRect, circle, FRAME_COLOR, Vector2.one * FRAME_SIZE);
-        Image maskImage = CreateImage("Mask", canvasRect, circle, MAP_BACKGROUND, Vector2.one * RADAR_RADIUS * 2f);
-        Mask mask = maskImage.gameObject.AddComponent<Mask>();
-        mask.showMaskGraphic = true;
+        CreateImage("Frame", canvasRect, null, FRAME_COLOR, canvasSize);
+        Vector2 viewportSize = canvasSize - Vector2.one * (FRAME_BORDER * 2f);
+        Image viewport = CreateImage("Viewport", canvasRect, null, VIEWPORT_COLOR, viewportSize);
+        // RectMask2D cat theo khung chu nhat, khong can stencil nhu Mask
+        viewport.gameObject.AddComponent<RectMask2D>();
 
-        RectTransform mapPivot = CreateRect("MapPivot", maskImage.rectTransform, Vector2.zero);
-        RectTransform groundsContent = CreateAreaContent("GroundsMap", mapPivot, groundsMap, circle, GROUNDS_VIEW_RADIUS);
-        RectTransform templeContent = CreateAreaContent("TempleMap", mapPivot, templeMap, circle, TEMPLE_VIEW_RADIUS);
+        RectTransform mapPivot = CreateRect("MapPivot", viewport.rectTransform, Vector2.zero);
+        List<RectTransform> groundsLabels = new List<RectTransform>();
+        List<RectTransform> templeLabels = new List<RectTransform>();
+        RectTransform groundsContent = CreateAreaContent("GroundsMap", mapPivot, groundsMap, circle, GROUNDS_VIEW_RADIUS, ENTRANCE_LABEL, groundsLabels);
+        RectTransform templeContent = CreateAreaContent("TempleMap", mapPivot, templeMap, circle, TEMPLE_VIEW_RADIUS, EXIT_LABEL, templeLabels);
         templeContent.gameObject.SetActive(false);
 
-        Image playerArrow = CreateImage("PlayerArrow", canvasRect, arrow, ARROW_COLOR, Vector2.one * ARROW_SIZE);
-        RectTransform northPivot = CreateRect("NorthPivot", canvasRect, Vector2.zero);
-        Image northBackground = CreateImage("North", northPivot, circle, NORTH_BACKGROUND, Vector2.one * NORTH_SIZE);
-        northBackground.rectTransform.anchoredPosition = new Vector2(0f, NORTH_RADIUS);
-        TextMeshProUGUI northLabel = CreateRect("Label", northBackground.rectTransform, Vector2.one * NORTH_SIZE).gameObject.AddComponent<TextMeshProUGUI>();
-        northLabel.text = NORTH_TEXT;
-        northLabel.fontSize = NORTH_FONT_SIZE;
-        northLabel.fontStyle = FontStyles.Bold;
-        northLabel.alignment = TextAlignmentOptions.Center;
-        northLabel.color = Color.white;
-        northLabel.raycastTarget = false;
+        Image arrowOutline = CreateImage("PlayerArrow", viewport.rectTransform, arrow, OUTLINE_COLOR, Vector2.one * (ARROW_SIZE + ARROW_OUTLINE));
+        CreateImage("Fill", arrowOutline.rectTransform, arrow, ARROW_COLOR, Vector2.one * ARROW_SIZE);
+
+        GameObject groundsTitle = CreateTitle("GroundsTitle", viewport.rectTransform, GROUNDS_TITLE);
+        GameObject templeTitle = CreateTitle("TempleTitle", viewport.rectTransform, TEMPLE_TITLE);
+        templeTitle.SetActive(false);
+        RectTransform northPivot = CreateCompass(viewport.rectTransform, circle, arrow);
 
         MinimapPanel panel = Undo.AddComponent<MinimapPanel>(root);
         SerializedObject serialized = new SerializedObject(panel);
@@ -366,10 +432,10 @@ public static class MinimapBuilder
         serialized.FindProperty("mapRoot").objectReferenceValue = canvasRect.gameObject;
         serialized.FindProperty("mapPivot").objectReferenceValue = mapPivot;
         serialized.FindProperty("northPivot").objectReferenceValue = northPivot;
-        serialized.FindProperty("playerArrow").objectReferenceValue = playerArrow.rectTransform;
-        serialized.FindProperty("radarRadius").floatValue = RADAR_RADIUS;
-        SetArea(serialized, "groundsArea", groundsContent, groundsMap.Center, GROUNDS_VIEW_RADIUS);
-        SetArea(serialized, "templeArea", templeContent, templeMap.Center, TEMPLE_VIEW_RADIUS);
+        serialized.FindProperty("playerArrow").objectReferenceValue = arrowOutline.rectTransform;
+        serialized.FindProperty("viewHalfExtent").floatValue = VIEW_HALF_HEIGHT;
+        SetArea(serialized, "groundsArea", groundsContent, groundsTitle, groundsLabels, groundsMap.Center, GROUNDS_VIEW_RADIUS);
+        SetArea(serialized, "templeArea", templeContent, templeTitle, templeLabels, templeMap.Center, TEMPLE_VIEW_RADIUS);
         serialized.ApplyModifiedProperties();
 
         // Tat san: nut Y moi hien
@@ -377,37 +443,121 @@ public static class MinimapBuilder
         return panel;
     }
 
-    // Cham co kich thuoc co dinh tren man hinh: doi ra met theo ti le phong cua khu (MapPivot nhan RADAR_RADIUS / viewRadius)
-    private static RectTransform CreateAreaContent(string objectName, RectTransform parent, AreaMap area, Sprite circle, float viewRadius)
+    // Cham va chu co kich thuoc co dinh tren khung: doi ra met theo ti le phong cua khu (MapPivot nhan VIEW_HALF_HEIGHT / viewRadius)
+    private static RectTransform CreateAreaContent(string objectName, RectTransform parent, AreaMap area, Sprite circle, float viewRadius,
+        string portalLabel, List<RectTransform> labels)
     {
+        float unitsToMeters = viewRadius / VIEW_HALF_HEIGHT;
         RectTransform content = CreateRect(objectName, parent, Vector2.one * area.Size);
         RawImage image = content.gameObject.AddComponent<RawImage>();
         image.texture = area.Texture;
         image.raycastTarget = false;
 
-        float dotMeters = DOT_SIZE * viewRadius / RADAR_RADIUS;
         foreach (Vector3 pad in area.Pads)
         {
-            CreateDot(content, circle, area.Center, pad, dotMeters);
+            CreateDot(content, circle, area.Center, pad, DOT_SIZE * unitsToMeters, unitsToMeters);
         }
 
         foreach (Vector3 portal in area.Portals)
         {
-            CreateDot(content, circle, area.Center, portal, dotMeters * PORTAL_DOT_SCALE);
+            CreateDot(content, circle, area.Center, portal, DOT_SIZE * PORTAL_DOT_SCALE * unitsToMeters, unitsToMeters);
+        }
+
+        // Nhan ve sau cham: chu de len cham chu khong bi cham che
+        foreach (KeyValuePair<string, Vector3> label in area.Labels)
+        {
+            labels.Add(CreateLabel(content, label.Key, ToMapPosition(area.Center, label.Value), unitsToMeters));
+        }
+
+        foreach (Vector3 portal in area.Portals)
+        {
+            Vector2 position = ToMapPosition(area.Center, portal) + Vector2.up * (PORTAL_LABEL_OFFSET * unitsToMeters);
+            labels.Add(CreateLabel(content, portalLabel, position, unitsToMeters));
         }
 
         return content;
     }
 
-    private static void CreateDot(RectTransform content, Sprite circle, Vector2 center, Vector3 worldPosition, float size)
+    private static Vector2 ToMapPosition(Vector2 center, Vector3 worldPosition)
     {
-        Image dot = CreateImage("Dot", content, circle, DOT_COLOR, Vector2.one * size);
-        dot.rectTransform.anchoredPosition = new Vector2(worldPosition.x - center.x, worldPosition.z - center.y);
+        return new Vector2(worldPosition.x - center.x, worldPosition.z - center.y);
     }
 
-    private static void SetArea(SerializedObject panel, string areaProperty, RectTransform content, Vector2 center, float viewRadius)
+    private static void CreateDot(RectTransform content, Sprite circle, Vector2 center, Vector3 worldPosition, float size, float unitsToMeters)
+    {
+        Image outline = CreateImage("Dot", content, circle, OUTLINE_COLOR, Vector2.one * (size + DOT_OUTLINE * unitsToMeters));
+        outline.rectTransform.anchoredPosition = ToMapPosition(center, worldPosition);
+        CreateImage("Fill", outline.rectTransform, circle, DOT_COLOR, Vector2.one * size);
+    }
+
+    // Goc nhan la diem xoay giu chu thang dung (MinimapPanel xoay nguoc ban do); bong den lech xuong duoi de doc duoc tren nen sang
+    private static RectTransform CreateLabel(RectTransform content, string text, Vector2 position, float unitsToMeters)
+    {
+        RectTransform label = CreateRect($"Label_{text}", content, Vector2.zero);
+        label.anchoredPosition = position;
+        Vector2 size = new Vector2(LABEL_WIDTH, LABEL_HEIGHT) * unitsToMeters;
+        Vector2 shadowOffset = new Vector2(SHADOW_OFFSET, -SHADOW_OFFSET) * unitsToMeters;
+        CreateText("Shadow", label, text, LABEL_FONT_SIZE * unitsToMeters, SHADOW_COLOR, size, shadowOffset, TextAlignmentOptions.Center);
+        CreateText("Text", label, text, LABEL_FONT_SIZE * unitsToMeters, Color.white, size, Vector2.zero, TextAlignmentOptions.Center);
+        return label;
+    }
+
+    private static GameObject CreateTitle(string objectName, RectTransform viewport, string text)
+    {
+        Vector2 size = new Vector2(LABEL_WIDTH, LABEL_HEIGHT);
+        RectTransform title = CreateRect(objectName, viewport, size);
+        title.anchorMin = Vector2.zero;
+        title.anchorMax = Vector2.zero;
+        title.pivot = Vector2.zero;
+        title.anchoredPosition = Vector2.one * TITLE_MARGIN;
+        Vector2 shadowOffset = new Vector2(SHADOW_OFFSET, -SHADOW_OFFSET);
+        CreateText("Shadow", title, text, TITLE_FONT_SIZE, SHADOW_COLOR, size, shadowOffset, TextAlignmentOptions.BottomLeft);
+        TextMeshProUGUI label = CreateText("Text", title, text, TITLE_FONT_SIZE, Color.white, size, Vector2.zero, TextAlignmentOptions.BottomLeft);
+        label.fontStyle = FontStyles.Bold;
+        return title.gameObject;
+    }
+
+    // La ban o goc tren phai: kim do + chu N xoay cung ban do
+    private static RectTransform CreateCompass(RectTransform viewport, Sprite circle, Sprite arrow)
+    {
+        Image background = CreateImage("Compass", viewport, circle, COMPASS_COLOR, Vector2.one * COMPASS_SIZE);
+        RectTransform backgroundRect = background.rectTransform;
+        backgroundRect.anchorMin = Vector2.one;
+        backgroundRect.anchorMax = Vector2.one;
+        backgroundRect.pivot = Vector2.one;
+        backgroundRect.anchoredPosition = -Vector2.one * COMPASS_MARGIN;
+
+        RectTransform northPivot = CreateRect("NorthPivot", backgroundRect, Vector2.zero);
+        Image needle = CreateImage("Needle", northPivot, arrow, NEEDLE_COLOR, Vector2.one * NEEDLE_SIZE);
+        needle.rectTransform.anchoredPosition = new Vector2(0f, NEEDLE_OFFSET);
+        TextMeshProUGUI north = CreateText("N", northPivot, NORTH_TEXT, NORTH_FONT_SIZE, Color.white, Vector2.one * NORTH_FONT_SIZE * 2f,
+            new Vector2(0f, NORTH_OFFSET), TextAlignmentOptions.Center);
+        north.fontStyle = FontStyles.Bold;
+        return northPivot;
+    }
+
+    private static TextMeshProUGUI CreateText(string objectName, Transform parent, string text, float fontSize, Color color,
+        Vector2 size, Vector2 position, TextAlignmentOptions alignment)
+    {
+        RectTransform rect = CreateRect(objectName, parent, size);
+        rect.anchoredPosition = position;
+        TextMeshProUGUI label = rect.gameObject.AddComponent<TextMeshProUGUI>();
+        label.text = text;
+        label.fontSize = fontSize;
+        label.color = color;
+        label.alignment = alignment;
+        label.textWrappingMode = TextWrappingModes.NoWrap;
+        label.overflowMode = TextOverflowModes.Overflow;
+        label.raycastTarget = false;
+        return label;
+    }
+
+    private static void SetArea(SerializedObject panel, string areaProperty, RectTransform content, GameObject title,
+        List<RectTransform> labels, Vector2 center, float viewRadius)
     {
         panel.FindProperty(areaProperty + ".content").objectReferenceValue = content;
+        panel.FindProperty(areaProperty + ".title").objectReferenceValue = title;
+        AmbienceSetupMenu.AssignArray(panel, areaProperty + ".labels", labels);
         panel.FindProperty(areaProperty + ".worldCenter").vector2Value = center;
         panel.FindProperty(areaProperty + ".viewRadius").floatValue = viewRadius;
     }
@@ -435,11 +585,11 @@ public static class MinimapBuilder
         return image;
     }
 
-    private static void EnsureFolder()
+    private static void EnsureFolder(string parent, string folderName)
     {
-        if (!AssetDatabase.IsValidFolder(TEXTURE_FOLDER))
+        if (!AssetDatabase.IsValidFolder(parent + "/" + folderName))
         {
-            AssetDatabase.CreateFolder(TEXTURE_FOLDER_PARENT, TEXTURE_FOLDER_NAME);
+            AssetDatabase.CreateFolder(parent, folderName);
         }
     }
 
@@ -528,8 +678,10 @@ public static class MinimapBuilder
         // Canvas tren tay thu nho anh rat nhieu: can mipmap de khoi nhap nhay
         importer.mipmapEnabled = true;
         importer.wrapMode = TextureWrapMode.Clamp;
+        importer.filterMode = FilterMode.Bilinear;
         importer.maxTextureSize = maxSize;
-        importer.textureCompression = TextureImporterCompression.Compressed;
+        // Ban do toan mang mau phang: nen chat luong cao de mep duong khong bi lem
+        importer.textureCompression = isSprite ? TextureImporterCompression.Compressed : TextureImporterCompression.CompressedHQ;
         importer.SaveAndReimport();
     }
 }
