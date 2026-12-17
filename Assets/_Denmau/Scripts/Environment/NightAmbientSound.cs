@@ -12,6 +12,11 @@ public class NightAmbientSound : MonoBehaviour
     [Tooltip("Thoi gian to dan / nho dan (giay).")]
     [Min(0.1f)]
     [SerializeField] private float fadeDuration = 4f;
+    [Tooltip("Cao do moi nguon chon ngau nhien trong khoang nay: cac vong lap troi lech nhau theo thoi gian, khong nghe ra nhip lap chung.")]
+    [Range(0.5f, 1.5f)]
+    [SerializeField] private float minPitch = 0.95f;
+    [Range(0.5f, 1.5f)]
+    [SerializeField] private float maxPitch = 1.05f;
 
     private float level;
     private float targetLevel;
@@ -87,8 +92,11 @@ public class NightAmbientSound : MonoBehaviour
             source.volume = volume * level;
             if (shouldPlay && !wasPlaying)
             {
-                // Cung 1 clip o nhieu cho: lech diem bat dau de khong keu dong loat
-                source.time = source.clip != null ? source.clip.length * i / sources.Length : 0f;
+                // Cung 1 clip o nhieu cho: diem bat dau va cao do ngau nhien de khong keu dong loat,
+                // va moi toi nghe khac nhau thay vi lap y het
+                source.pitch = Random.Range(minPitch, maxPitch);
+                // Dung so mau (int, can tren khong lay) de khong bao gio tua toi dung cuoi clip
+                source.timeSamples = source.clip != null ? Random.Range(0, source.clip.samples) : 0;
                 source.Play();
             }
             else if (!shouldPlay)

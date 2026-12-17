@@ -136,7 +136,7 @@ public class TimeOfDayController : MonoBehaviour
             starIntensity = 0f,
         },
     };
-    // Sang hon ban dem cua Test_3D: o day khong co den pin / cot den, toi qua thi khong xem duoc ben trong den
+    // Night cua Test_3D toi qua voi nguoi dung -> giu ban sang hon: van nhin ro canh vat khong can den pin, troi van la troi dem
     [SerializeField] private LightingPreset evening = new LightingPreset
     {
         sunElevation = 35f,

@@ -13,6 +13,8 @@ using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
 // Chay lai an toan: pad va cong dich chuyen duoc dung lai, TimeOfDay va VrMenu da co thi giu nguyen (khong mat mau da chinh)
 public static class TempleTourSetupMenu
 {
+    public const string TEMPLE_PADS_GROUP = "MainTemple";
+
     private const string MENU_SETUP = "Tools/DenMau/Setup Temple Tour";
     private const string MENU_REBUILD_PORTALS = "Tools/DenMau/Rebuild Temple Portals";
     private const string DIALOG_TITLE = "Setup Temple Tour";
@@ -142,6 +144,7 @@ public static class TempleTourSetupMenu
         BuildPortals(scene, padPrefab, grounds.transform, temple.transform);
         report.AppendLine($"Temple grounds: {TeleportAnchorGenerator.Generate(CreateGroundsSettings(grounds), padPrefab)} teleport pads.");
         report.AppendLine($"Main temple: {TeleportAnchorGenerator.Generate(CreateTempleSettings(temple), padPrefab)} teleport pads.");
+        report.AppendLine(StandingPadHiderMenu.Setup(scene));
         SetupRig(rig, ToGround(grounds.transform, START_LOCAL));
         report.AppendLine($"Time of day: {SetupTimeOfDay(scene, sun, rig.Camera)}");
 
@@ -175,7 +178,7 @@ public static class TempleTourSetupMenu
         TeleportAnchorSettings settings = new TeleportAnchorSettings
         {
             mapRoot = temple,
-            groupName = "MainTemple",
+            groupName = TEMPLE_PADS_GROUP,
             startPoint = ToGround(temple.transform, TEMPLE_ENDPOINT_LOCAL),
             maxTeleportDistance = 2.4f,
             maxStandHeight = 0.2f,

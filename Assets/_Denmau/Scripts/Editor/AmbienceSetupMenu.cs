@@ -70,7 +70,7 @@ public static class AmbienceSetupMenu
         Vector3 outsideDoor = new Vector3(templeBounds.center.x, templeBounds.min.y, templeBounds.max.z + OUTSIDE_TEMPLE_DOOR);
 
         StringBuilder report = new StringBuilder();
-        report.AppendLine($"Morning light: {ResetMorning(timeOfDay)}");
+        report.AppendLine($"Morning light: {ResetPreset(timeOfDay, MORNING_PROPERTY)}");
         report.AppendLine($"Birds: {BuildFlock(scene, groundsBounds)}");
         report.AppendLine($"Bird songs: {BuildBirdSongs(scene, timeOfDay, trees, outsideDoor + Vector3.up * templeBounds.size.y)}");
         report.AppendLine($"Crickets: {BuildCrickets(scene, timeOfDay, trees, outsideDoor)}");
@@ -109,17 +109,16 @@ public static class AmbienceSetupMenu
         }
     }
 
-    // Scene da luu bo mau Morning cu -> doi so trong code khong an thua, phai chep bo mau mac dinh moi vao component.
-    // Evening giu nguyen so nguoi dung da chinh
-    private static string ResetMorning(TimeOfDayController timeOfDay)
+    // Scene da luu bo mau cu -> doi so trong code khong an thua, phai chep bo mau mac dinh moi vao component
+    public static string ResetPreset(TimeOfDayController timeOfDay, string presetProperty)
     {
         GameObject defaults = new GameObject(UNDO_NAME);
         SerializedObject source = new SerializedObject(defaults.AddComponent<TimeOfDayController>());
         SerializedObject target = new SerializedObject(timeOfDay);
-        target.CopyFromSerializedProperty(source.FindProperty(MORNING_PROPERTY));
+        target.CopyFromSerializedProperty(source.FindProperty(presetProperty));
         target.ApplyModifiedProperties();
         Object.DestroyImmediate(defaults);
-        return "set to noon daylight.";
+        return "reset to the defaults in TimeOfDayController.";
     }
 
     private static string BuildFlock(Scene scene, Bounds bounds)

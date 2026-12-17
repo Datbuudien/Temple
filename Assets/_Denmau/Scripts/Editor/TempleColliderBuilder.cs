@@ -4,7 +4,8 @@ using UnityEngine;
 using UnityEngine.Rendering;
 
 // Model .glb khong co collider -> gan MeshCollider cho san, tuong, do vat lon de tia teleport bi tuong chan va tim duoc cho dung.
-// Chi dung 1 muc LOD cho moi vat, bo qua tan la va do cung nho.
+// Chi dung 1 muc LOD cho moi vat (muc tho nhat: tia teleport chi can chan tuong / tim san, luoi it tam giac thi raycast va bo nho nhe),
+// bo qua tan la va do cung nho.
 // Tuong / nha trong model gop chung mesh voi kinh, hoa van trong suot -> xet theo ti le dien tich, khong loai ca vat chi vi co 1 mieng kinh
 // Object ten "Collider*" la khoi va cham tac gia model dung san cho than cay: dung lam collider va tat hinh (khoi trang lo ra quanh goc cay)
 public static class TempleColliderBuilder
@@ -16,6 +17,25 @@ public static class TempleColliderBuilder
     private const float MAX_SEE_THROUGH_SHARE = 0.85f;
     private const int NO_LOD = -1;
     private static readonly Regex LOD_NAME = new Regex(@"^LOD(\d+)", RegexOptions.IgnoreCase);
+
+    // Bo collider do Build tao (MeshCollider dung chung mesh voi MeshFilter cung object) roi dung lai: dung sau khi doi model / LOD
+    public static string Rebuild(GameObject root)
+    {
+        int removed = 0;
+        foreach (MeshCollider meshCollider in root.GetComponentsInChildren<MeshCollider>(true))
+        {
+            MeshFilter filter = meshCollider.GetComponent<MeshFilter>();
+            if (filter == null || meshCollider.sharedMesh != filter.sharedMesh)
+            {
+                continue;
+            }
+
+            Undo.DestroyObjectImmediate(meshCollider);
+            removed++;
+        }
+
+        return $"{removed} old colliders removed, {Build(root)}";
+    }
 
     public static string Build(GameObject root)
     {
@@ -56,7 +76,7 @@ public static class TempleColliderBuilder
         Transform transform = renderer.transform;
         Vector3 size = renderer.bounds.size;
         if (Mathf.Max(size.x, size.y, size.z) < MIN_OBJECT_SIZE || HasHelperSibling(transform)
-            || !IsMostDetailedLod(transform))
+            || !IsLeastDetailedLod(renderer))
         {
             return false;
         }
@@ -126,10 +146,32 @@ public static class TempleColliderBuilder
         return area;
     }
 
-    private static bool IsMostDetailedLod(Transform transform)
+    // Uu tien LODGroup da dung (ten nhu "CotDienLOD1", "TrenLOD1.004" khong khop ^LOD nen doan theo ten se lot ca 2 muc)
+    private static bool IsLeastDetailedLod(MeshRenderer renderer)
     {
-        int level = GetLodLevel(transform.name);
-        if (level == NO_LOD || transform.parent == null)
+        Transform transform = renderer.transform;
+        if (transform.parent == null)
+        {
+            return true;
+        }
+
+        LODGroup group = transform.parent.GetComponent<LODGroup>();
+        if (group != null)
+        {
+            LOD[] lods = group.GetLODs();
+            for (int level = 0; level < lods.Length; level++)
+            {
+                if (System.Array.IndexOf(lods[level].renderers, renderer) >= 0)
+                {
+                    return level == lods.Length - 1;
+                }
+            }
+
+            return true;
+        }
+
+        int ownLevel = GetLodLevel(transform.name);
+        if (ownLevel == NO_LOD)
         {
             return true;
         }
@@ -137,7 +179,7 @@ public static class TempleColliderBuilder
         foreach (Transform sibling in transform.parent)
         {
             int siblingLevel = GetLodLevel(sibling.name);
-            if (siblingLevel != NO_LOD && siblingLevel < level)
+            if (siblingLevel != NO_LOD && siblingLevel > ownLevel)
             {
                 return false;
             }

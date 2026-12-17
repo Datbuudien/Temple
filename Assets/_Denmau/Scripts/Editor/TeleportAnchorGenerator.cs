@@ -86,6 +86,19 @@ public static class TeleportAnchorGenerator
         return points.Count;
     }
 
+    public static Transform FindGroup(Scene scene, string groupName)
+    {
+        foreach (GameObject sceneRoot in scene.GetRootGameObjects())
+        {
+            if (sceneRoot.name == ROOT_NAME)
+            {
+                return sceneRoot.transform.Find(groupName);
+            }
+        }
+
+        return null;
+    }
+
     private static List<Vector3> SampleGrid(TeleportAnchorSettings settings, HashSet<Collider> colliders, Bounds bounds)
     {
         List<Vector3> result = new List<Vector3>();

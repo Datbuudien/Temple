@@ -4,7 +4,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// 1 lan bam: gan LODGroup cho ca 2 model + cay trong khuon vien dung dua theo gio. Chay lai an toan
+// 1 lan bam: gan LODGroup cho ca 2 model + cay va co trong khuon vien bay theo gio. Chay lai an toan
 public static class LodAndWindSetupMenu
 {
     private const string MENU_SETUP = "Tools/DenMau/Setup LOD And Wind";
@@ -39,6 +39,7 @@ public static class LodAndWindSetupMenu
         report.AppendLine($"{grounds.name}: {LodGroupBuilder.Build(grounds)}.");
         report.AppendLine($"{temple.name}: {LodGroupBuilder.Build(temple)}.");
         report.AppendLine($"Trees: {FoliageWindBuilder.Build(grounds)}");
+        report.AppendLine($"Flag: {FlagWindBuilder.Build(scene, grounds)}");
         Undo.CollapseUndoOperations(undoGroup);
         EditorSceneManager.MarkSceneDirty(scene);
         Debug.Log($"{LOG_PREFIX} {report}");

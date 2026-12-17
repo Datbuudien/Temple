@@ -7,13 +7,16 @@ public class InputReader : MonoBehaviour
 {
     private const string MAP_PLAYER = "Player";
     private const string ACTION_TOGGLE_MENU = "ToggleMenu";
+    private const string ACTION_TOGGLE_FLASHLIGHT = "ToggleFlashlight";
 
     [SerializeField] private InputActionAsset actions;
 
     private InputActionMap playerMap;
     private InputAction toggleMenuAction;
+    private InputAction toggleFlashlightAction;
 
     public event Action MenuTogglePressed;
+    public event Action FlashlightTogglePressed;
 
     void Awake()
     {
@@ -28,6 +31,7 @@ public class InputReader : MonoBehaviour
 
         playerMap = actions.FindActionMap(MAP_PLAYER, throwIfNotFound: true);
         toggleMenuAction = playerMap.FindAction(ACTION_TOGGLE_MENU, throwIfNotFound: true);
+        toggleFlashlightAction = playerMap.FindAction(ACTION_TOGGLE_FLASHLIGHT, throwIfNotFound: true);
     }
 
     void OnEnable()
@@ -38,6 +42,7 @@ public class InputReader : MonoBehaviour
         }
 
         toggleMenuAction.performed += OnToggleMenuPerformed;
+        toggleFlashlightAction.performed += OnToggleFlashlightPerformed;
         playerMap.Enable();
     }
 
@@ -49,11 +54,17 @@ public class InputReader : MonoBehaviour
         }
 
         toggleMenuAction.performed -= OnToggleMenuPerformed;
+        toggleFlashlightAction.performed -= OnToggleFlashlightPerformed;
         playerMap.Disable();
     }
 
     private void OnToggleMenuPerformed(InputAction.CallbackContext context)
     {
         MenuTogglePressed?.Invoke();
+    }
+
+    private void OnToggleFlashlightPerformed(InputAction.CallbackContext context)
+    {
+        FlashlightTogglePressed?.Invoke();
     }
 }

@@ -55,6 +55,9 @@ public class BirdFlock : MonoBehaviour
     [Tooltip("Do nghieng theo toc do re: do nghieng / (do re moi giay).")]
     [Min(0f)]
     [SerializeField] private float bankPerTurnRate = 0.6f;
+    [Tooltip("Toc do vo canh so voi clip goc (1 = nhu clip, 2 = nhanh gap doi). Clip Pigeon|Fly goc vo cham nhu dang luot gio.")]
+    [Min(0.1f)]
+    [SerializeField] private float flapSpeed = 2f;
     [Tooltip("Lech toc do vo canh giua cac con (0.15 = +-15%).")]
     [Range(0f, 0.5f)]
     [SerializeField] private float flapSpeedJitter = 0.15f;
@@ -187,7 +190,7 @@ public class BirdFlock : MonoBehaviour
                 continue;
             }
 
-            animator.speed = 1f + Lerp(random, -flapSpeedJitter, flapSpeedJitter);
+            animator.speed = flapSpeed * (1f + Lerp(random, -flapSpeedJitter, flapSpeedJitter));
             animator.Play(CURRENT_STATE_HASH, ANIMATOR_BASE_LAYER, (float)random.NextDouble());
         }
     }

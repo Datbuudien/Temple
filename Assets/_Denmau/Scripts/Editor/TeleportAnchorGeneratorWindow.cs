@@ -62,6 +62,8 @@ public class TeleportAnchorGeneratorWindow : EditorWindow
             if (GUILayout.Button("Generate", GUILayout.Height(EditorGUIUtility.singleLineHeight * 2f)))
             {
                 int count = TeleportAnchorGenerator.Generate(settings, anchorPrefab);
+                // Nhom be vua bi tao lai tu dau nen mat luon phan an be duoi chan
+                StandingPadHiderMenu.Setup(settings.mapRoot.scene);
                 EditorUtility.DisplayDialog(WINDOW_TITLE, $"Created {count} pads in '{settings.groupName}'.\nPress Ctrl+S to save the scene.", DIALOG_OK);
             }
         }
