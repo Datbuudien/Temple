@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // Nhom chu thich nut cua 1 tay cam (moi chu thich co duong ke chi thang vao nut). Hien vai giay dau khi vao app va moi khi
-// nguoi choi nhin vao tay, mo dan khi nhin cho khac -> khong che tam nhin luc tham quan. An khi menu VR dang mo.
+// nguoi choi nhin vao tay, mo dan khi nhin cho khac -> khong che tam nhin luc tham quan. An khi menu VR hoac minimap dang mo.
 // Cac Canvas khong co GraphicRaycaster: tia laser xuyen qua, khong bam nham vao nhan
 public class ControllerHintPanel : MonoBehaviour
 {
@@ -12,6 +12,8 @@ public class ControllerHintPanel : MonoBehaviour
     [SerializeField] private ControllerCallout[] callouts;
     [Tooltip("Menu VR (khong bat buoc): dang mo thi an chu thich.")]
     [SerializeField] private VrMenuPanel menuPanel;
+    [Tooltip("Minimap tay trai (khong bat buoc): dang mo thi an chu thich, neu khong nhan se de len ban do.")]
+    [SerializeField] private MinimapPanel minimapPanel;
     [Tooltip("Tay nam trong goc nay quanh huong nhin thi hien chu thich (do).")]
     [Range(5f, 90f)]
     [SerializeField] private float showAngle = 30f;
@@ -74,6 +76,11 @@ public class ControllerHintPanel : MonoBehaviour
     private bool ShouldShow()
     {
         if (menuPanel != null && menuPanel.IsOpen)
+        {
+            return false;
+        }
+
+        if (minimapPanel != null && minimapPanel.IsOpen)
         {
             return false;
         }

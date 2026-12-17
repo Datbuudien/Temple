@@ -45,7 +45,7 @@ public static class QuestOptimizationMenu
     private const float TEMPLE_BOUNDS_PADDING = 1f;
     private const string DESTINATION_PROPERTY = "destination";
 
-    // Phai khop recordPath mac dinh trong ShaderWarmup
+    // Phai khop RECORD_PATH trong ShaderWarmup (Editor luu ban ghi gui tu kinh vao day, thu muc phai co san)
     private const string GRAPHICS_STATE_PARENT_FOLDER = "Assets/_Denmau/Data";
     private const string GRAPHICS_STATE_FOLDER_NAME = "GraphicsState";
     private const string GRAPHICS_STATE_FOLDER = GRAPHICS_STATE_PARENT_FOLDER + "/" + GRAPHICS_STATE_FOLDER_NAME;
@@ -214,13 +214,15 @@ public static class QuestOptimizationMenu
         GetOrAddComponent<FoveatedRenderingSetup>(root);
         result.Append("Foveated rendering turns on at start. ");
         result.Append(SetupShaderWarmup(root));
-        result.Append(SetupAreaCulling(scene, root, provider, rig.transform.position, grounds, temple));
+        ScreenFader fader = ScreenFadeBuilder.Build(camera);
+        result.Append(fader != null ? "Portals fade to black. " : "Portal fade NOT built: shader DenMau/UI/Screen Fade not found. ");
+        result.Append(SetupAreaCulling(scene, root, provider, rig.transform.position, grounds, temple, fader));
         EditorSceneManager.MarkSceneDirty(scene);
         return result.ToString();
     }
 
     private static string SetupAreaCulling(Scene scene, GameObject root, TeleportationProvider provider, Vector3 rigPosition,
-        GameObject grounds, GameObject temple)
+        GameObject grounds, GameObject temple, ScreenFader fader)
     {
         Bounds templeBounds = GetRendererBounds(temple);
         templeBounds.Expand(TEMPLE_BOUNDS_PADDING);
@@ -270,6 +272,7 @@ public static class QuestOptimizationMenu
         AmbienceSetupMenu.AssignArray(serialized, "templeObjects", templeObjects);
         bool startInTemple = templeBounds.Contains(rigPosition);
         serialized.FindProperty("startInTemple").boolValue = startInTemple;
+        serialized.FindProperty("screenFader").objectReferenceValue = fader;
         serialized.ApplyModifiedProperties();
 
         return $"Area culling: grounds = {Names(groundsObjects)}; temple = {Names(templeObjects)}; " +

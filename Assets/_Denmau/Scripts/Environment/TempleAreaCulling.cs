@@ -19,10 +19,27 @@ public class TempleAreaCulling : MonoBehaviour
     [SerializeField] private GameObject[] templeObjects;
     [Tooltip("Bat neu diem xuat phat cua rig nam trong den chinh.")]
     [SerializeField] private bool startInTemple;
+    [Tooltip("Tam den truoc mat (ScreenFader con cua camera). De trong thi qua cong la doi khu ngay, khong mo den.")]
+    [SerializeField] private ScreenFader screenFader;
+    [Tooltip("Thoi gian toi dan truoc khi dich chuyen qua cong (giay). Teleport giua cac pad khong bi cham lai.")]
+    [Min(0f)]
+    [SerializeField] private float fadeOutDuration = 0.25f;
+    [Tooltip("Giu den them sau khi doi khu: che frame bi khung luc bat ca model (giay).")]
+    [Min(0f)]
+    [SerializeField] private float blackHoldDuration = 0.1f;
+    [Tooltip("Thoi gian sang lai o khu moi (giay).")]
+    [Min(0f)]
+    [SerializeField] private float fadeInDuration = 0.35f;
 
     private bool isInTemple;
     private bool hasPendingArea;
     private bool pendingInTemple;
+    // Do tre teleport goc cua provider (pad): chi keo dai luc di qua cong, xong tra lai
+    private float defaultDelayTime;
+    private bool isFading;
+
+    // Khu dang dung (minimap chon ban do theo day): 2 model chong toa do nen khong suy duoc tu vi tri
+    public bool IsInTemple => isInTemple;
 
     void Awake()
     {
@@ -36,6 +53,7 @@ public class TempleAreaCulling : MonoBehaviour
         }
 
         isInTemple = startInTemple;
+        defaultDelayTime = teleportationProvider.delayTime;
     }
 
     void OnEnable()
@@ -92,18 +110,21 @@ public class TempleAreaCulling : MonoBehaviour
         }
 
         hasPendingArea = false;
+        StopPortalFade();
     }
 
     private void OnTeleportingIntoTemple(TeleportingEventArgs args)
     {
         pendingInTemple = true;
         hasPendingArea = true;
+        StartPortalFade();
     }
 
     private void OnTeleportingToGrounds(TeleportingEventArgs args)
     {
         pendingInTemple = false;
         hasPendingArea = true;
+        StartPortalFade();
     }
 
     // Yeu cau teleport chi duoc xep hang luc tha nut, rig doi cho o buoc ap dung sau do: doi khu dung luc nay de khong thay khu moi bien mat 1 frame
@@ -117,6 +138,52 @@ public class TempleAreaCulling : MonoBehaviour
         hasPendingArea = false;
         isInTemple = pendingInTemple;
         ApplyArea(isInTemple);
+        FinishPortalFade();
+    }
+
+    // Cong goi su kien nay ngay luc xep yeu cau, truoc khi provider xu ly no -> dat do tre o day kip ap dung cho chinh lan teleport nay
+    private void StartPortalFade()
+    {
+        if (screenFader == null)
+        {
+            return;
+        }
+
+        teleportationProvider.delayTime = fadeOutDuration;
+        screenFader.FadeOut(fadeOutDuration);
+        isFading = true;
+    }
+
+    // Khu moi vua bat trong luc man hinh con den: giu den them chut roi moi sang
+    private void FinishPortalFade()
+    {
+        if (!isFading)
+        {
+            return;
+        }
+
+        isFading = false;
+        teleportationProvider.delayTime = defaultDelayTime;
+        if (screenFader != null)
+        {
+            screenFader.FadeIn(fadeInDuration, blackHoldDuration);
+        }
+    }
+
+    // Tat giua chung (thoat scene, tat component): tra do tre cho pad va bo man den, khong de ket toi
+    private void StopPortalFade()
+    {
+        if (!isFading)
+        {
+            return;
+        }
+
+        isFading = false;
+        teleportationProvider.delayTime = defaultDelayTime;
+        if (screenFader != null)
+        {
+            screenFader.Clear();
+        }
     }
 
     private void ApplyArea(bool inTemple)

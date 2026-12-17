@@ -10,8 +10,8 @@ using UnityEngine.SceneManagement;
 // Chay sau khi doi model sang .gltf + anh roi (Tools/externalize-glb.js) va Unity import xong. Chay lai an toan.
 // 1. Sua cai dat import anh neu anh vao truoc khi co ModelTextureImportRules
 // 2. Noi lai anh cho vat lieu cay gio: chung tro vao anh nhung trong .glb cu, nay da mat
-// 3. Giam luoi cac muc LOD khong giam gi
-// 4. Dung lai collider tren muc LOD tho nhat (sau buoc 3 de dung luoi da giam)
+// 3. Giu luoi LOD goc cua model (tra lai ban da giam truoc day) va nguong chuyen LOD xa: nguoi dung che o xa vo hinh
+// 4. Dung lai collider tren muc LOD tho nhat (sau buoc 3 de dung dung luoi goc)
 // 5. Danh dau Batching Static de Unity gop luoi cung vat lieu khi build (bot lenh ve)
 public static class ModelOptimizationMenu
 {
@@ -51,7 +51,7 @@ public static class ModelOptimizationMenu
         report.AppendLine($"Foliage: {RelinkFoliage(grounds, temple)}");
         foreach (GameObject model in new[] { grounds, temple })
         {
-            report.AppendLine($"{model.name} LOD: {LodSimplifier.Build(model)}.");
+            report.AppendLine($"{model.name} LOD: {LodSimplifier.Revert(model)}; {LodGroupBuilder.ApplyScreenHeights(model)}.");
             report.AppendLine($"{model.name} colliders: {TempleColliderBuilder.Rebuild(model)}.");
             report.AppendLine($"{model.name} static: {MarkBatchingStatic(model)} objects marked Batching Static.");
         }

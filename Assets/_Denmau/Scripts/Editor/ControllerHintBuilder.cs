@@ -30,8 +30,9 @@ public static class ControllerHintBuilder
     private const int SORTING_ORDER = 32000;
     private static readonly Color BACKGROUND_COLOR = new Color(0.05f, 0.07f, 0.1f, 0.85f);
 
-    // Noi dung, vi tri, kich thuoc giong het Test_3D. Offset tinh trong khung tay cam (x phai, y len, z huong tay chi), don vi m.
-    // Model 2 tay dung chung: nut X cua tay trai cung co ten Button_A
+    // Noi dung, vi tri, kich thuoc giong het Test_3D (rieng dong Y Map nguoi dung yeu cau them, 17/12/2026).
+    // Offset tinh trong khung tay cam (x phai, y len, z huong tay chi), don vi m.
+    // Model 2 tay dung chung: nut X / Y cua tay trai co ten Button_A / Button_B
     private static readonly CalloutSpec[] RIGHT_CALLOUTS =
     {
         new CalloutSpec("ThumbStick", "<b>Push forward</b>  Teleport\n<b>Rotate</b>  Choose facing", new Vector3(-0.08f, 0.06f, 0.01f)),
@@ -42,6 +43,8 @@ public static class ControllerHintBuilder
     private static readonly CalloutSpec[] LEFT_CALLOUTS =
     {
         new CalloutSpec("Button_A", "<b>X</b>  Flashlight", new Vector3(-0.08f, 0.05f, -0.01f)),
+        // Nut Y nam sau nut X: dat nhan cao hon 1 dong de 2 nhan khong de len nhau
+        new CalloutSpec("Button_B", "<b>Y</b>  Map", new Vector3(-0.08f, 0.09f, -0.01f)),
     };
 
     private readonly struct CalloutSpec
@@ -125,6 +128,8 @@ public static class ControllerHintBuilder
         panel.FindProperty("head").objectReferenceValue = rig.Camera.transform;
         panel.FindProperty("hand").objectReferenceValue = hand;
         panel.FindProperty("menuPanel").objectReferenceValue = menuPanel;
+        // Minimap co the chua dung (Build Minimap chay sau): Build Minimap goi lai ham nay de gan
+        panel.FindProperty("minimapPanel").objectReferenceValue = rig.GetComponentInChildren<MinimapPanel>(true);
         AmbienceSetupMenu.AssignArray(panel, "callouts", callouts);
         panel.ApplyModifiedPropertiesWithoutUndo();
         Undo.RegisterCreatedObjectUndo(group, UNDO_NAME);

@@ -19,9 +19,10 @@ public static class LodGroupBuilder
     private static readonly Regex LOD_NUMBER = new Regex(@"lod\.?(\d)", RegexOptions.IgnoreCase);
 
     // Chieu cao vat tren man hinh (0-1) de con giu ban do; duoi muc cuoi thi an han (vat nho o xa).
-    // Trong den nguoi xem dung sat ban tho nen nguong thap: lo hoa 0.35 m van net trong tam 1 m
-    private static readonly float[] SCREEN_HEIGHTS = { 0.2f, 0.08f, 0.025f };
-    private const float CULL_HEIGHT = 0.007f;
+    // Nguoi dung muon o xa van nhin ra vat (cua nha...), 17/12/2026: nguong cu { 0.2, 0.08, 0.025 } doi muc qua som
+    // (nha 5 m sang muc tho nhat tu ~28 m). Ca khuon vien o LOD0 chi ~660k tam giac nen Quest 3 chiu duoc nguong thap nay
+    private static readonly float[] SCREEN_HEIGHTS = { 0.08f, 0.03f, 0.01f };
+    private const float CULL_HEIGHT = 0.003f;
 
     public static string Build(GameObject root)
     {
@@ -50,6 +51,27 @@ public static class LodGroupBuilder
         }
 
         return $"{groupCount} LOD groups from {rendererCount} overlapping meshes";
+    }
+
+    // Chi doi nguong chuyen muc cua cac LODGroup da co, giu nguyen renderer tung muc (khong phai dung lai nhom, cay gio, co)
+    public static string ApplyScreenHeights(GameObject root)
+    {
+        int groupCount = 0;
+        foreach (LODGroup group in root.GetComponentsInChildren<LODGroup>(true))
+        {
+            LOD[] lods = group.GetLODs();
+            for (int i = 0; i < lods.Length; i++)
+            {
+                lods[i].screenRelativeTransitionHeight = GetScreenHeight(i, lods.Length);
+            }
+
+            Undo.RecordObject(group, UNDO_NAME);
+            group.SetLODs(lods);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(group);
+            groupCount++;
+        }
+
+        return $"{groupCount} LOD groups switch later (screen heights {string.Join(" / ", SCREEN_HEIGHTS)}, hidden below {CULL_HEIGHT})";
     }
 
     // Cac ban LOD cua 1 vat, net nhat truoc. Rong neu object nay khong phai 1 vat nhieu LOD
@@ -121,11 +143,15 @@ public static class LodGroupBuilder
                 }
             }
 
-            bool isLast = i == levels.Count - 1;
-            lods[i] = new LOD(isLast ? CULL_HEIGHT : SCREEN_HEIGHTS[i], renderers.ToArray());
+            lods[i] = new LOD(GetScreenHeight(i, levels.Count), renderers.ToArray());
         }
 
         return lods;
+    }
+
+    private static float GetScreenHeight(int level, int levelCount)
+    {
+        return level == levelCount - 1 ? CULL_HEIGHT : SCREEN_HEIGHTS[Mathf.Min(level, SCREEN_HEIGHTS.Length - 1)];
     }
 
     // So trong ten khong dang tin (co vat 4 ban deu ten LOD0) -> cung so thi ban nhieu tam giac hon la net hon,

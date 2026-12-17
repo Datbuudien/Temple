@@ -8,15 +8,18 @@ public class InputReader : MonoBehaviour
     private const string MAP_PLAYER = "Player";
     private const string ACTION_TOGGLE_MENU = "ToggleMenu";
     private const string ACTION_TOGGLE_FLASHLIGHT = "ToggleFlashlight";
+    private const string ACTION_TOGGLE_MINIMAP = "ToggleMinimap";
 
     [SerializeField] private InputActionAsset actions;
 
     private InputActionMap playerMap;
     private InputAction toggleMenuAction;
     private InputAction toggleFlashlightAction;
+    private InputAction toggleMinimapAction;
 
     public event Action MenuTogglePressed;
     public event Action FlashlightTogglePressed;
+    public event Action MinimapTogglePressed;
 
     void Awake()
     {
@@ -32,6 +35,7 @@ public class InputReader : MonoBehaviour
         playerMap = actions.FindActionMap(MAP_PLAYER, throwIfNotFound: true);
         toggleMenuAction = playerMap.FindAction(ACTION_TOGGLE_MENU, throwIfNotFound: true);
         toggleFlashlightAction = playerMap.FindAction(ACTION_TOGGLE_FLASHLIGHT, throwIfNotFound: true);
+        toggleMinimapAction = playerMap.FindAction(ACTION_TOGGLE_MINIMAP, throwIfNotFound: true);
     }
 
     void OnEnable()
@@ -43,6 +47,7 @@ public class InputReader : MonoBehaviour
 
         toggleMenuAction.performed += OnToggleMenuPerformed;
         toggleFlashlightAction.performed += OnToggleFlashlightPerformed;
+        toggleMinimapAction.performed += OnToggleMinimapPerformed;
         playerMap.Enable();
     }
 
@@ -55,6 +60,7 @@ public class InputReader : MonoBehaviour
 
         toggleMenuAction.performed -= OnToggleMenuPerformed;
         toggleFlashlightAction.performed -= OnToggleFlashlightPerformed;
+        toggleMinimapAction.performed -= OnToggleMinimapPerformed;
         playerMap.Disable();
     }
 
@@ -66,5 +72,10 @@ public class InputReader : MonoBehaviour
     private void OnToggleFlashlightPerformed(InputAction.CallbackContext context)
     {
         FlashlightTogglePressed?.Invoke();
+    }
+
+    private void OnToggleMinimapPerformed(InputAction.CallbackContext context)
+    {
+        MinimapTogglePressed?.Invoke();
     }
 }

@@ -9,13 +9,14 @@ public class ShaderWarmup : MonoBehaviour
 {
     private const string SEND_FAILED_WARNING = "Could not send the graphics state recording to the Editor. Is the Editor connected to this Development Build?";
     private const string TRACE_FAILED_WARNING = "Could not start recording graphics states.";
+    // Editor tu them "Assets/" phia truoc va ".graphicsstate" phia sau: chi ghi phan giua, thu muc phai co san
+    // (QuestOptimizationMenu tao). Ghi ca duong dan day du se thanh Assets/Assets/....graphicsstate.graphicsstate va luu that bai
+    private const string RECORD_PATH = "_Denmau/Data/GraphicsState/DenMau_Quest3";
 
     [Tooltip("Cac file .graphicsstate da ghi tren kinh. Chi file khop nen tang + API do hoa dang chay moi duoc dung.")]
     [SerializeField] private GraphicsStateCollection[] collections;
-    [Tooltip("Chi co tac dung o ban Development tren kinh: ghi PSO thay vi lam nong, gui ve Editor moi khi app mat focus (bam nut Meta, thao kinh). Ban that luon lam nong.")]
+    [Tooltip("Chi co tac dung o ban Development tren kinh: ghi PSO thay vi lam nong, gui ve Editor moi khi app mat focus (thao kinh hoac bam nut nguon; menu nut Meta KHONG tinh). Ban that luon lam nong.")]
     [SerializeField] private bool recordOnDevice;
-    [Tooltip("Noi Editor luu ban ghi gui ve, tinh tu thu muc project.")]
-    [SerializeField] private string recordPath = "Assets/_Denmau/Data/GraphicsState/DenMau_Quest3.graphicsstate";
 
     private GraphicsStateCollection recording;
     private JobHandle warmupHandle;
@@ -78,7 +79,7 @@ public class ShaderWarmup : MonoBehaviour
             recording.EndTrace();
         }
 
-        if (!recording.SendToEditor(recordPath))
+        if (!recording.SendToEditor(RECORD_PATH))
         {
             Debug.LogWarning(SEND_FAILED_WARNING, this);
         }
