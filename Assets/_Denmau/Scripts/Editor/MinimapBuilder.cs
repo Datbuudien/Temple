@@ -10,7 +10,8 @@ using UnityEngine.UI;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
 
 // Dung minimap chu nhat tren tay cam trai (nut Y) kieu ban do dan duong: MinimapPainter ve lop duong di / cong trinh / cay,
-// them cham xanh tai moi pad / cong teleport va nhan ten tung cho (lay tu Data/Minimap/MinimapLabels.asset).
+// them nhan ten tung cho (lay tu Data/Minimap/MinimapLabels.asset) va nhan o cho cong. Khong ve cham pad: nguoi dung thay roi ban do.
+// Pad / cong van la diem goc de MinimapPainter tim duong di.
 // Chay lai sau khi doi / them pad, dung lai cong, hay Apply Quest Optimizations (TempleAreaCulling cho biet pad nao thuoc khu nao).
 // Minimap dung lai tu dau moi lan chay (chinh tay se mat); chu thich nut tay cam cung dung lai de co dong "Y Map"
 public static class MinimapBuilder
@@ -50,9 +51,6 @@ public static class MinimapBuilder
     private const float VIEW_HALF_HEIGHT = (CANVAS_HEIGHT - FRAME_BORDER * 2f) * 0.5f;
     private const float ARROW_SIZE = 30f;
     private const float ARROW_OUTLINE = 8f;
-    private const float DOT_SIZE = 13f;
-    private const float DOT_OUTLINE = 4f;
-    private const float PORTAL_DOT_SCALE = 1.5f;
     private const float LABEL_FONT_SIZE = 17f;
     private const float LABEL_WIDTH = 220f;
     private const float LABEL_HEIGHT = 40f;
@@ -70,8 +68,6 @@ public static class MinimapBuilder
     private const string TEMPLE_TITLE = "Main Temple";
     private const string ENTRANCE_LABEL = "Main Temple";
     private const string EXIT_LABEL = "Exit";
-    // Nhan cong dat lech len 1 chut de khong de len cham
-    private const float PORTAL_LABEL_OFFSET = 18f;
     // Tren va truoc tay cam, nghieng ve phia mat nguoi choi
     private static readonly Vector3 MOUNT_POSITION = new Vector3(0f, 0.09f, 0.06f);
     private static readonly Vector3 MOUNT_ROTATION = new Vector3(50f, 0f, 0f);
@@ -80,7 +76,6 @@ public static class MinimapBuilder
 
     private static readonly Color FRAME_COLOR = new Color(0.06f, 0.07f, 0.08f, 0.95f);
     private static readonly Color VIEWPORT_COLOR = new Color32(28, 32, 36, 255);
-    private static readonly Color DOT_COLOR = new Color(0.2f, 0.9f, 0.35f, 1f);
     private static readonly Color OUTLINE_COLOR = new Color(0.05f, 0.05f, 0.05f, 1f);
     private static readonly Color ARROW_COLOR = new Color(1f, 0.85f, 0.2f, 1f);
     private static readonly Color SHADOW_COLOR = new Color(0f, 0f, 0f, 0.85f);
@@ -194,17 +189,14 @@ public static class MinimapBuilder
 
             foreach (TeleportationAnchor anchor in item.GetComponentsInChildren<TeleportationAnchor>(true))
             {
-                if (!(anchor is TemplePortalAnchor))
-                {
-                    area.Pads.Add(anchor.transform.position);
-                }
+                area.Pads.Add(anchor.transform.position);
             }
         }
 
         SerializedProperty portals = cullingData.FindProperty(portalsProperty);
         for (int i = 0; i < portals.arraySize; i++)
         {
-            TemplePortalAnchor portal = portals.GetArrayElementAtIndex(i).objectReferenceValue as TemplePortalAnchor;
+            TemplePortalSign portal = portals.GetArrayElementAtIndex(i).objectReferenceValue as TemplePortalSign;
             if (portal != null)
             {
                 area.Portals.Add(portal.transform.position);
@@ -222,8 +214,8 @@ public static class MinimapBuilder
         area.Size = Mathf.Max(bounds.size.x, bounds.size.z) + (isInterior ? TEMPLE_MARGIN : GROUNDS_MARGIN) * 2f;
         area.Floor = GetFloorHeight(area, bounds);
 
+        // Cong la bien treo cao, khong nam tren san: duoi moi bien da co 1 be thuong lam diem goc
         List<Vector3> seeds = new List<Vector3>(area.Pads);
-        seeds.AddRange(area.Portals);
         MinimapPainter.Request request = new MinimapPainter.Request
         {
             Model = model,
@@ -412,8 +404,8 @@ public static class MinimapBuilder
         RectTransform mapPivot = CreateRect("MapPivot", viewport.rectTransform, Vector2.zero);
         List<RectTransform> groundsLabels = new List<RectTransform>();
         List<RectTransform> templeLabels = new List<RectTransform>();
-        RectTransform groundsContent = CreateAreaContent("GroundsMap", mapPivot, groundsMap, circle, GROUNDS_VIEW_RADIUS, ENTRANCE_LABEL, groundsLabels);
-        RectTransform templeContent = CreateAreaContent("TempleMap", mapPivot, templeMap, circle, TEMPLE_VIEW_RADIUS, EXIT_LABEL, templeLabels);
+        RectTransform groundsContent = CreateAreaContent("GroundsMap", mapPivot, groundsMap, GROUNDS_VIEW_RADIUS, ENTRANCE_LABEL, groundsLabels);
+        RectTransform templeContent = CreateAreaContent("TempleMap", mapPivot, templeMap, TEMPLE_VIEW_RADIUS, EXIT_LABEL, templeLabels);
         templeContent.gameObject.SetActive(false);
 
         Image arrowOutline = CreateImage("PlayerArrow", viewport.rectTransform, arrow, OUTLINE_COLOR, Vector2.one * (ARROW_SIZE + ARROW_OUTLINE));
@@ -443,8 +435,8 @@ public static class MinimapBuilder
         return panel;
     }
 
-    // Cham va chu co kich thuoc co dinh tren khung: doi ra met theo ti le phong cua khu (MapPivot nhan VIEW_HALF_HEIGHT / viewRadius)
-    private static RectTransform CreateAreaContent(string objectName, RectTransform parent, AreaMap area, Sprite circle, float viewRadius,
+    // Chu co kich thuoc co dinh tren khung: doi ra met theo ti le phong cua khu (MapPivot nhan VIEW_HALF_HEIGHT / viewRadius)
+    private static RectTransform CreateAreaContent(string objectName, RectTransform parent, AreaMap area, float viewRadius,
         string portalLabel, List<RectTransform> labels)
     {
         float unitsToMeters = viewRadius / VIEW_HALF_HEIGHT;
@@ -453,26 +445,15 @@ public static class MinimapBuilder
         image.texture = area.Texture;
         image.raycastTarget = false;
 
-        foreach (Vector3 pad in area.Pads)
-        {
-            CreateDot(content, circle, area.Center, pad, DOT_SIZE * unitsToMeters, unitsToMeters);
-        }
-
-        foreach (Vector3 portal in area.Portals)
-        {
-            CreateDot(content, circle, area.Center, portal, DOT_SIZE * PORTAL_DOT_SCALE * unitsToMeters, unitsToMeters);
-        }
-
-        // Nhan ve sau cham: chu de len cham chu khong bi cham che
         foreach (KeyValuePair<string, Vector3> label in area.Labels)
         {
             labels.Add(CreateLabel(content, label.Key, ToMapPosition(area.Center, label.Value), unitsToMeters));
         }
 
+        // Khong con cham cong: nhan dat dung cho cong
         foreach (Vector3 portal in area.Portals)
         {
-            Vector2 position = ToMapPosition(area.Center, portal) + Vector2.up * (PORTAL_LABEL_OFFSET * unitsToMeters);
-            labels.Add(CreateLabel(content, portalLabel, position, unitsToMeters));
+            labels.Add(CreateLabel(content, portalLabel, ToMapPosition(area.Center, portal), unitsToMeters));
         }
 
         return content;
@@ -481,13 +462,6 @@ public static class MinimapBuilder
     private static Vector2 ToMapPosition(Vector2 center, Vector3 worldPosition)
     {
         return new Vector2(worldPosition.x - center.x, worldPosition.z - center.y);
-    }
-
-    private static void CreateDot(RectTransform content, Sprite circle, Vector2 center, Vector3 worldPosition, float size, float unitsToMeters)
-    {
-        Image outline = CreateImage("Dot", content, circle, OUTLINE_COLOR, Vector2.one * (size + DOT_OUTLINE * unitsToMeters));
-        outline.rectTransform.anchoredPosition = ToMapPosition(center, worldPosition);
-        CreateImage("Fill", outline.rectTransform, circle, DOT_COLOR, Vector2.one * size);
     }
 
     // Goc nhan la diem xoay giu chu thang dung (MinimapPanel xoay nguoc ban do); bong den lech xuong duoi de doc duoc tren nen sang

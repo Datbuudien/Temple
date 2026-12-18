@@ -31,7 +31,7 @@ public static class QuestOptimizationMenu
     private const string PERFORMANCE_ROOT_NAME = "QuestPerformance";
     private const string TELEPORT_ROOT_NAME = "TeleportPoints";
     private const string GROUNDS_PADS_GROUP = "TempleGrounds";
-    private static readonly string[] GROUNDS_ROOT_NAMES = { "Birds", "WindLeaves", "WindDetails", "NightLights" };
+    private static readonly string[] GROUNDS_ROOT_NAMES = { "Birds", "WindLeaves", "WindDetails", "NightLights", VisitorGuideMenu.DIRECTION_SIGNS_ROOT_NAME };
     private static readonly string[] TEMPLE_ROOT_NAMES = { "AltarFires" };
 
     // Gan mat qua (tay cam, menu) van khong bi cat; 0.01 lam do sau thieu chinh xac -> mat nhap nhay
@@ -39,11 +39,13 @@ public static class QuestOptimizationMenu
     private const float CAMERA_FAR = 500f;
     // Bong mat troi: xa hon muc nay khong thay ro tren kinh, ma moi vat trong tam deu phai ve them 1 lan vao shadow map
     private const float SHADOW_DISTANCE = 30f;
+    // 1024 cho 30 m = moi o bong ~6 cm: la cay do bong thanh cac cham lom dom. 2048 + loc mem Low (4 mau) van nhe tren Quest 3.
+    // Loc mem dung chung voi den cot tren Quest: TimeOfDayController de mat troi Hard buoi toi nen bong den cot khong doi
+    private const int MAIN_LIGHT_SHADOW_RESOLUTION = 2048;
     private const int MSAA_SAMPLES = 4;
     private const float RENDER_SCALE = 1f;
     // Diem den cua cong nam sat san den: noi vung model them chut cho chac
     private const float TEMPLE_BOUNDS_PADDING = 1f;
-    private const string DESTINATION_PROPERTY = "destination";
 
     // Phai khop RECORD_PATH trong ShaderWarmup (Editor luu ban ghi gui tu kinh vao day, thu muc phai co san)
     private const string GRAPHICS_STATE_PARENT_FOLDER = "Assets/_Denmau/Data";
@@ -87,6 +89,9 @@ public static class QuestOptimizationMenu
         serialized.FindProperty("m_MSAA").intValue = MSAA_SAMPLES;
         serialized.FindProperty("m_RenderScale").floatValue = RENDER_SCALE;
         serialized.FindProperty("m_ShadowDistance").floatValue = SHADOW_DISTANCE;
+        serialized.FindProperty("m_MainLightShadowmapResolution").intValue = MAIN_LIGHT_SHADOW_RESOLUTION;
+        serialized.FindProperty("m_SoftShadowsSupported").boolValue = true;
+        serialized.FindProperty("m_SoftShadowQuality").intValue = (int)SoftShadowQuality.Low;
         // Scene khong dung cac tinh nang nay: tat de bot bien the shader va chi phi tung pixel
         serialized.FindProperty("m_SupportDataDrivenLensFlare").boolValue = false;
         serialized.FindProperty("m_SupportScreenSpaceLensFlare").boolValue = false;
@@ -98,7 +103,7 @@ public static class QuestOptimizationMenu
         serialized.FindProperty("m_ReflectionProbeBoxProjection").boolValue = false;
         serialized.ApplyModifiedProperties();
         EditorUtility.SetDirty(pipeline);
-        return $"URP: HDR off, MSAA {MSAA_SAMPLES}x, render scale {RENDER_SCALE:0.0}, sun shadows {SHADOW_DISTANCE:0} m, " +
+        return $"URP: HDR off, MSAA {MSAA_SAMPLES}x, render scale {RENDER_SCALE:0.0}, sun shadows {SHADOW_DISTANCE:0} m {MAIN_LIGHT_SHADOW_RESOLUTION} soft (Low), " +
             "lens flare / light layers / cookies / terrain holes / LOD cross-fade / probe blending off.";
     }
 
@@ -228,13 +233,13 @@ public static class QuestOptimizationMenu
         templeBounds.Expand(TEMPLE_BOUNDS_PADDING);
 
         // Hai model chong nhau ve toa do nen chi phan loai cong theo diem den: diem den nam trong noi that = cong vao den
-        List<TemplePortalAnchor> intoTemple = new List<TemplePortalAnchor>();
-        List<TemplePortalAnchor> toGrounds = new List<TemplePortalAnchor>();
+        List<TemplePortalSign> intoTemple = new List<TemplePortalSign>();
+        List<TemplePortalSign> toGrounds = new List<TemplePortalSign>();
         foreach (GameObject sceneRoot in scene.GetRootGameObjects())
         {
-            foreach (TemplePortalAnchor portal in sceneRoot.GetComponentsInChildren<TemplePortalAnchor>(true))
+            foreach (TemplePortalSign portal in sceneRoot.GetComponentsInChildren<TemplePortalSign>(true))
             {
-                Transform destination = (Transform)new SerializedObject(portal).FindProperty(DESTINATION_PROPERTY).objectReferenceValue;
+                Transform destination = portal.Destination;
                 if (destination == null)
                 {
                     continue;
@@ -262,6 +267,16 @@ public static class QuestOptimizationMenu
         AddRoots(scene, TEMPLE_ROOT_NAMES, templeObjects);
         AddGroup(scene, GROUNDS_PADS_GROUP, groundsObjects);
         AddGroup(scene, TempleTourSetupMenu.TEMPLE_PADS_GROUP, templeObjects);
+        // Bien cong la nut bam: 2 model chong toa do nen bien cua khu kia phai tat theo khu, khong thi bam nham duoc
+        foreach (TemplePortalSign portal in intoTemple)
+        {
+            groundsObjects.Add(portal.gameObject);
+        }
+
+        foreach (TemplePortalSign portal in toGrounds)
+        {
+            templeObjects.Add(portal.gameObject);
+        }
 
         TempleAreaCulling culling = GetOrAddComponent<TempleAreaCulling>(root);
         SerializedObject serialized = new SerializedObject(culling);

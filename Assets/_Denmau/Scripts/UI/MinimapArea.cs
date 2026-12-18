@@ -1,12 +1,12 @@
 using System;
 using UnityEngine;
 
-// Ban do cua 1 khu: anh ve phang (duong di / cong trinh / cay) kem cham teleport va nhan ten (MinimapBuilder dung san).
+// Ban do cua 1 khu: anh ve phang (duong di / cong trinh / cay) kem nhan ten (MinimapBuilder dung san).
 // 1 don vi UI trong anh = 1 m
 [Serializable]
 public class MinimapArea
 {
-    [Tooltip("Anh ban do cua khu (con cua Map Pivot), chua san cac cham pad va nhan ten.")]
+    [Tooltip("Anh ban do cua khu (con cua Map Pivot), chua san cac nhan ten.")]
     [SerializeField] private RectTransform content;
     [Tooltip("Ten khu hien o goc ban do, chi bat khi dang o khu nay.")]
     [SerializeField] private GameObject title;

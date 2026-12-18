@@ -17,8 +17,9 @@ public static class FlashlightBuilder
     private const string BODY_MATERIAL_PATH = "Assets/_Denmau/Materials/Flashlight/M_FlashlightBody.mat";
     private const string BEAM_MATERIAL_PATH = "Assets/_Denmau/Materials/Flashlight/M_FlashlightBeam.mat";
 
-    // So lieu den, vi tri, kich thuoc: giong VrFlashlightBuilder cua Test_3D
-    private const float BEAM_INTENSITY = 110f;
+    // So lieu den, vi tri, kich thuoc: giong VrFlashlightBuilder cua Test_3D, tru do sang:
+    // 110 cua Test_3D nguoi dung che choi qua, giam 30% (18/12/2026)
+    private const float BEAM_INTENSITY = 77f;
     private const float BEAM_RANGE = 30f;
     private const float BEAM_ANGLE = 50f;
     private const float BEAM_INNER_ANGLE = 18f;
@@ -65,7 +66,27 @@ public static class FlashlightBuilder
         flashlight.FindProperty("handAnchor").objectReferenceValue = handAnchor;
         flashlight.FindProperty("headAnchor").objectReferenceValue = headAnchor;
         flashlight.ApplyModifiedPropertiesWithoutUndo();
-        return "left hand, on by itself in the evening, X button (L key on PC) to switch.";
+        return "left hand, on by itself in the evening, left trigger (L key on PC) to switch.";
+    }
+
+    // Chi doi do sang den pin dang co trong scene, khong dung lai (dung lai thi phai chay ca menu Setup Night, Flag And Hints)
+    public static string ApplyIntensity(Scene scene)
+    {
+        VrFlashlight flashlight = TempleTourSetupMenu.FindInScene<VrFlashlight>(scene);
+        if (flashlight == null)
+        {
+            return "Flashlight: not found, skipped.";
+        }
+
+        Light beam = new SerializedObject(flashlight).FindProperty("beam").objectReferenceValue as Light;
+        if (beam == null)
+        {
+            return "Flashlight: Beam not assigned, skipped.";
+        }
+
+        Undo.RecordObject(beam, UNDO_NAME);
+        beam.intensity = BEAM_INTENSITY;
+        return $"Flashlight: intensity {BEAM_INTENSITY:0}.";
     }
 
     private static Light CreateBeam(Transform anchor)

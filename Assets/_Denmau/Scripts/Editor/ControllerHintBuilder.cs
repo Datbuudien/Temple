@@ -30,21 +30,22 @@ public static class ControllerHintBuilder
     private const int SORTING_ORDER = 32000;
     private static readonly Color BACKGROUND_COLOR = new Color(0.05f, 0.07f, 0.1f, 0.85f);
 
-    // Noi dung, vi tri, kich thuoc giong het Test_3D (rieng dong Y Map nguoi dung yeu cau them, 17/12/2026).
+    // Vi tri, kich thuoc giong het Test_3D (rieng dong Y Map nguoi dung yeu cau them, 17/12/2026).
+    // Chu tieng Viet: nguoi dung yeu cau chuyen huong dan sang tieng Viet (18/12/2026).
     // Offset tinh trong khung tay cam (x phai, y len, z huong tay chi), don vi m.
     // Model 2 tay dung chung: nut X / Y cua tay trai co ten Button_A / Button_B
     private static readonly CalloutSpec[] RIGHT_CALLOUTS =
     {
-        new CalloutSpec("ThumbStick", "<b>Push forward</b>  Teleport\n<b>Rotate</b>  Choose facing", new Vector3(-0.08f, 0.06f, 0.01f)),
+        new CalloutSpec("ThumbStick", "<b>Đẩy lên</b>  Dịch chuyển\n<b>Xoay</b>  Chọn hướng", new Vector3(-0.08f, 0.06f, 0.01f)),
         new CalloutSpec("Button_A", "<b>A</b>  Menu", new Vector3(0.08f, 0.05f, -0.01f)),
-        new CalloutSpec("Trigger", "<b>Trigger</b>  Press buttons", new Vector3(0.08f, -0.03f, 0.06f)),
+        new CalloutSpec("Trigger", "<b>Cò</b>  Bấm nút", new Vector3(0.08f, -0.03f, 0.06f)),
     };
 
+    // Den pin chuyen tu nut X sang co (nguoi dung yeu cau, 18/12/2026): nhan dat doi xung voi nhan co cua tay phai
     private static readonly CalloutSpec[] LEFT_CALLOUTS =
     {
-        new CalloutSpec("Button_A", "<b>X</b>  Flashlight", new Vector3(-0.08f, 0.05f, -0.01f)),
-        // Nut Y nam sau nut X: dat nhan cao hon 1 dong de 2 nhan khong de len nhau
-        new CalloutSpec("Button_B", "<b>Y</b>  Map", new Vector3(-0.08f, 0.09f, -0.01f)),
+        new CalloutSpec("Trigger", "<b>Cò</b>  Đèn pin", new Vector3(-0.08f, -0.03f, 0.06f)),
+        new CalloutSpec("Button_B", "<b>Y</b>  Bản đồ", new Vector3(-0.08f, 0.09f, -0.01f)),
     };
 
     private readonly struct CalloutSpec
@@ -64,8 +65,10 @@ public static class ControllerHintBuilder
     public static string Build(XROrigin rig, VrMenuPanel menuPanel)
     {
         List<string> missing = new List<string>();
-        int count = BuildGroup(rig, RIGHT_CONTROLLER_NAME, RIGHT_CALLOUTS, menuPanel, missing)
-            + BuildGroup(rig, LEFT_CONTROLLER_NAME, LEFT_CALLOUTS, menuPanel, missing);
+        List<ControllerHintPanel> panels = new List<ControllerHintPanel>();
+        int count = BuildGroup(rig, RIGHT_CONTROLLER_NAME, RIGHT_CALLOUTS, menuPanel, missing, panels)
+            + BuildGroup(rig, LEFT_CONTROLLER_NAME, LEFT_CALLOUTS, menuPanel, missing, panels);
+        AssignToTutorial(rig, panels);
         string note = missing.Count > 0 ? $" Skipped, not found: {string.Join(", ", missing)}." : string.Empty;
         return $"{count} labels on both controllers.{note}";
     }
@@ -98,7 +101,21 @@ public static class ControllerHintBuilder
         }
     }
 
-    private static int BuildGroup(XROrigin rig, string handName, CalloutSpec[] specs, VrMenuPanel menuPanel, List<string> missing)
+    // Buoc "gio 2 tay cam len" cua bang huong dan doi theo cac nhom nay; Build Minimap cung dung lai chu thich nen gan lai o day
+    private static void AssignToTutorial(XROrigin rig, List<ControllerHintPanel> panels)
+    {
+        TutorialPanel tutorial = TempleTourSetupMenu.FindInScene<TutorialPanel>(rig.gameObject.scene);
+        if (tutorial == null)
+        {
+            return;
+        }
+
+        SerializedObject serialized = new SerializedObject(tutorial);
+        AmbienceSetupMenu.AssignArray(serialized, "hintPanels", panels);
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    private static int BuildGroup(XROrigin rig, string handName, CalloutSpec[] specs, VrMenuPanel menuPanel, List<string> missing, List<ControllerHintPanel> panels)
     {
         Transform hand = FindDeep(rig.transform, handName);
         if (hand == null)
@@ -124,7 +141,9 @@ public static class ControllerHintBuilder
             callouts.Add(CreateCallout(group.transform, hand, part, spec, rig.Camera, lineMaterial));
         }
 
-        SerializedObject panel = new SerializedObject(group.GetComponent<ControllerHintPanel>());
+        ControllerHintPanel hintPanel = group.GetComponent<ControllerHintPanel>();
+        panels.Add(hintPanel);
+        SerializedObject panel = new SerializedObject(hintPanel);
         panel.FindProperty("head").objectReferenceValue = rig.Camera.transform;
         panel.FindProperty("hand").objectReferenceValue = hand;
         panel.FindProperty("menuPanel").objectReferenceValue = menuPanel;

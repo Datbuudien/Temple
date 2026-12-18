@@ -31,11 +31,11 @@ Material:
     m_Ints: []
     m_Floats:
     - _AlphaClip: 1
-    - _Bend: 0.35
-    - _BranchSway: 0.06
+    - _Bend: 0.25
+    - _BranchSway: 0.03
     - _Cull: 0
     - _Cutoff: 0.4
-    - _Flutter: 0.018
+    - _Flutter: 0.006
     - _GroundHeight: 0
     - _Translucency: 0.35
     - _TreeHeight: 12

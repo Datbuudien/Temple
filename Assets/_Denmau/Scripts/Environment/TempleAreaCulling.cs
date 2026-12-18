@@ -2,17 +2,17 @@ using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
 
-// Khuon vien va noi that den chinh la 2 model chi qua lai bang cong: dung khu nao thi tat han khu kia
+// Khuon vien va noi that den chinh la 2 model chi qua lai bang bien cong (bam chon): dung khu nao thi tat han khu kia
 // (khong ve, khong do bong, khong ton culling cho hang nghin renderer).
 // Hai model chong len nhau ve toa do nen khong suy khu tu vi tri nguoi choi, ma theo cong vua di qua.
 // Doi khu o afterStepLocomotion (truoc locomotionEnded) de StandingPadHider trong nhom vua bat kip nhan su kien teleport
 public class TempleAreaCulling : MonoBehaviour
 {
     [SerializeField] private TeleportationProvider teleportationProvider;
-    [Tooltip("Cac cong dua vao den chinh.")]
-    [SerializeField] private TemplePortalAnchor[] portalsIntoTemple;
-    [Tooltip("Cac cong dua ra khuon vien.")]
-    [SerializeField] private TemplePortalAnchor[] portalsToGrounds;
+    [Tooltip("Cac bien dua vao den chinh.")]
+    [SerializeField] private TemplePortalSign[] portalsIntoTemple;
+    [Tooltip("Cac bien dua ra khuon vien.")]
+    [SerializeField] private TemplePortalSign[] portalsToGrounds;
     [Tooltip("Chi bat khi dang o khuon vien: model DENMAU, be ngoai san, chim, la roi, co, den cot.")]
     [SerializeField] private GameObject[] groundsObjects;
     [Tooltip("Chi bat khi dang o trong den chinh: model noi that, be trong den, lua nen / nhang.")]
@@ -64,19 +64,19 @@ public class TempleAreaCulling : MonoBehaviour
         }
 
         teleportationProvider.afterStepLocomotion += OnAfterTeleportStep;
-        foreach (TemplePortalAnchor portal in portalsIntoTemple)
+        foreach (TemplePortalSign portal in portalsIntoTemple)
         {
             if (portal != null)
             {
-                portal.teleporting.AddListener(OnTeleportingIntoTemple);
+                portal.Used += OnUsedIntoTemple;
             }
         }
 
-        foreach (TemplePortalAnchor portal in portalsToGrounds)
+        foreach (TemplePortalSign portal in portalsToGrounds)
         {
             if (portal != null)
             {
-                portal.teleporting.AddListener(OnTeleportingToGrounds);
+                portal.Used += OnUsedToGrounds;
             }
         }
 
@@ -93,19 +93,19 @@ public class TempleAreaCulling : MonoBehaviour
         }
 
         teleportationProvider.afterStepLocomotion -= OnAfterTeleportStep;
-        foreach (TemplePortalAnchor portal in portalsIntoTemple)
+        foreach (TemplePortalSign portal in portalsIntoTemple)
         {
             if (!ReferenceEquals(portal, null))
             {
-                portal.teleporting.RemoveListener(OnTeleportingIntoTemple);
+                portal.Used -= OnUsedIntoTemple;
             }
         }
 
-        foreach (TemplePortalAnchor portal in portalsToGrounds)
+        foreach (TemplePortalSign portal in portalsToGrounds)
         {
             if (!ReferenceEquals(portal, null))
             {
-                portal.teleporting.RemoveListener(OnTeleportingToGrounds);
+                portal.Used -= OnUsedToGrounds;
             }
         }
 
@@ -113,21 +113,21 @@ public class TempleAreaCulling : MonoBehaviour
         StopPortalFade();
     }
 
-    private void OnTeleportingIntoTemple(TeleportingEventArgs args)
+    private void OnUsedIntoTemple()
     {
         pendingInTemple = true;
         hasPendingArea = true;
         StartPortalFade();
     }
 
-    private void OnTeleportingToGrounds(TeleportingEventArgs args)
+    private void OnUsedToGrounds()
     {
         pendingInTemple = false;
         hasPendingArea = true;
         StartPortalFade();
     }
 
-    // Yeu cau teleport chi duoc xep hang luc tha nut, rig doi cho o buoc ap dung sau do: doi khu dung luc nay de khong thay khu moi bien mat 1 frame
+    // Yeu cau teleport chi duoc xep hang luc bam bien, rig doi cho o buoc ap dung sau do: doi khu dung luc nay de khong thay khu moi bien mat 1 frame
     private void OnAfterTeleportStep(LocomotionProvider provider)
     {
         if (!hasPendingArea)
@@ -141,7 +141,7 @@ public class TempleAreaCulling : MonoBehaviour
         FinishPortalFade();
     }
 
-    // Cong goi su kien nay ngay luc xep yeu cau, truoc khi provider xu ly no -> dat do tre o day kip ap dung cho chinh lan teleport nay
+    // Bien goi su kien nay ngay truoc khi xep yeu cau, truoc khi provider xu ly no -> dat do tre o day kip ap dung cho chinh lan teleport nay
     private void StartPortalFade()
     {
         if (screenFader == null)

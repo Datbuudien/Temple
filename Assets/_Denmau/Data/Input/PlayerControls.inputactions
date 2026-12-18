@@ -49,7 +49,7 @@
                 {
                     "name": "",
                     "id": "3f7a2d91-e4c6-4385-b0d9-518c6a7ef024",
-                    "path": "<XRController>{LeftHand}/primaryButton",
+                    "path": "<XRController>{LeftHand}/{TriggerButton}",
                     "interactions": "",
                     "processors": "",
                     "groups": "",

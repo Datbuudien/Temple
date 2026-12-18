@@ -1,11 +1,13 @@
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
 
 // He hat la cua Test_3D: la roi tu tan cay (co dinh) va la luot tren san (di theo nguoi choi).
 // Khac Test_3D: moi cay lon 1 he nho thay vi 1 he dai cho ca hang cay. So hat it va khong do bong de nhe cho Quest
 public static class LeafParticleBuilder
 {
+    private const string UNDO_NAME = "Leaf Particles";
     private const string MATERIAL_PATH = "Assets/_Denmau/Materials/M_LeafParticle.mat";
     private const string QUAD_MESH = "Quad.fbx";
     private const string ROOT_NAME = "WindLeaves";
@@ -13,8 +15,13 @@ public static class LeafParticleBuilder
     private const string FOLLOWER_NAME = "AroundPlayer";
     private const float FULL_TURN = Mathf.PI * 2f;
 
-    private const int FALLING_MAX_PARTICLES = 30;
-    private const float FALLING_RATE = 2.5f;
+    // Nguoi dung thay la roi nhieu qua: giam 30% (18/12/2026, truoc la 30 hat / 2.5 hat moi giay)
+    private const int FALLING_MAX_PARTICLES = 21;
+    private const float FALLING_RATE = 1.75f;
+    private const string GROUND_NAME = "GroundLeaves";
+    private const int GROUND_MAX_PARTICLES = 21;
+    private const float GROUND_RATE = 2.8f;
+    private const float GROUND_LIFETIME = 7f;
     private const float MIN_FALL_SPEED = 0.7f;
     private const float MAX_FALL_SPEED = 1.1f;
     // La sinh o nua duoi tan cay: sinh tren ngon thi bi tan la che mat
@@ -63,12 +70,44 @@ public static class LeafParticleBuilder
 
     private static ParticleSystem CreateGroundLeaves(Transform parent, Material material)
     {
-        ParticleSystem system = CreateSystem(parent, "GroundLeaves", 30, 7f, 4f);
+        ParticleSystem system = CreateSystem(parent, GROUND_NAME, GROUND_MAX_PARTICLES, GROUND_LIFETIME, GROUND_RATE);
         system.transform.localPosition = Vector3.up * 0.12f;
         SetLeafLook(system, material, 0.1f, 0.16f);
         SetBox(system, new Vector3(16f, 0.12f, 16f));
         SetVelocity(system, new Vector3(0.5f, 0f, 0.1f), new Vector3(1.4f, 0f, 0.6f));
         return system;
+    }
+
+    // Chi doi so hat cua cac he la dang co trong scene, khong dung lai (dung lai thi phai chay Setup Ambience, mat bo mau Morning)
+    public static string ApplyAmounts(Scene scene)
+    {
+        GameObject root = null;
+        foreach (GameObject sceneRoot in scene.GetRootGameObjects())
+        {
+            if (sceneRoot.name == ROOT_NAME)
+            {
+                root = sceneRoot;
+            }
+        }
+
+        if (root == null)
+        {
+            return $"Leaves: '{ROOT_NAME}' not found, skipped.";
+        }
+
+        int count = 0;
+        foreach (ParticleSystem system in root.GetComponentsInChildren<ParticleSystem>(true))
+        {
+            bool isGround = system.name == GROUND_NAME;
+            Undo.RecordObject(system, UNDO_NAME);
+            ParticleSystem.MainModule main = system.main;
+            main.maxParticles = isGround ? GROUND_MAX_PARTICLES : FALLING_MAX_PARTICLES;
+            ParticleSystem.EmissionModule emission = system.emission;
+            emission.rateOverTime = isGround ? GROUND_RATE : FALLING_RATE;
+            count++;
+        }
+
+        return $"Leaves: {count} systems now {FALLING_RATE} (falling) / {GROUND_RATE} (ground) leaves per second.";
     }
 
     private static ParticleSystem CreateSystem(Transform parent, string objectName, int maxParticles, float lifetime, float rate)

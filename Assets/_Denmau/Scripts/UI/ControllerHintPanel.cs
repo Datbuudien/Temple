@@ -27,6 +27,9 @@ public class ControllerHintPanel : MonoBehaviour
     private float introEndTime;
     private float alpha;
 
+    // Tay dang nam trong tam nhin (khong tinh luc gioi thieu): bang huong dan doi buoc "gio 2 tay cam len truoc mat"
+    public bool IsHandInView => isActiveAndEnabled && IsInViewCone();
+
     void Awake()
     {
         if (head == null || hand == null || callouts == null || callouts.Length == 0)
@@ -90,6 +93,11 @@ public class ControllerHintPanel : MonoBehaviour
             return true;
         }
 
+        return IsInViewCone();
+    }
+
+    private bool IsInViewCone()
+    {
         return Vector3.Angle(head.forward, hand.position - head.position) <= showAngle;
     }
 

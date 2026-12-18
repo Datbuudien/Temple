@@ -11,7 +11,8 @@ Shader "DenMau/Environment/Wind Flag"
         _Speed ("Wave Speed", Range(0, 12)) = 5.5
         _Droop ("Droop (m)", Range(0, 1.5)) = 0.35
         _Translucency ("Light Through Cloth", Range(0, 1)) = 0.35
-        _NightLight ("Spotlight At Night", Range(0, 1)) = 0.5
+        // 0 = chi sang theo den that (mat troi / mat trang, den cot, den pin): 0.5 cu lam co sang chot ban dem, nguoi dung che
+        _NightLight ("Spotlight At Night", Range(0, 1)) = 0
     }
 
     SubShader
@@ -79,7 +80,7 @@ Shader "DenMau/Environment/Wind Flag"
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
-            #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW
             #pragma multi_compile_instancing
 
             struct Varyings
@@ -113,7 +114,7 @@ Shader "DenMau/Environment/Wind Flag"
                 half3 normalWS = normalize(input.normalWS);
                 // Vai 2 mat: lay phap tuyen quay ve phia mat nguoi xem
                 normalWS *= dot(normalWS, GetWorldSpaceNormalizeViewDir(input.positionWS)) < 0 ? -1.0 : 1.0;
-                half3 color = ShadeDiffuse(albedo, input.positionWS, input.positionCS, normalWS, _Translucency);
+                half3 color = ShadeDiffuse(albedo, input.positionWS, input.positionCS, normalWS, _Translucency, 0.0, 1.0);
                 // Den roi co ban dem (gia): chieu tu duoi len, van giu nep vai
                 half spot = 0.65 + 0.35 * dot(normalWS, normalize(half3(0.4, -0.6, -0.7)));
                 color += albedo * (_NightLight * GetLampLevel() * spot);

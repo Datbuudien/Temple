@@ -30,8 +30,8 @@ Material:
     m_Ints: []
     m_Floats:
     - _AlphaClip: 0
-    - _Bend: 0.35
-    - _BranchSway: 0.06
+    - _Bend: 0.25
+    - _BranchSway: 0.03
     - _Cull: 2
     - _Cutoff: 0.4
     - _Flutter: 0

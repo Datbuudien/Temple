@@ -1,6 +1,7 @@
 using UnityEngine;
 
-// Den pin tren tay cam trai, giong Test_3D: tu bat khi troi toi, nut X (hoac phim L khi thu tren may tinh) de bat / tat.
+// Den pin tren tay cam trai, giong Test_3D: tu bat khi troi toi, bop co tay trai (hoac phim L khi thu tren may tinh) de bat / tat.
+// Co thay cho nut X cua Test_3D: nguoi moi de tim hon (nguoi dung yeu cau, 18/12/2026)
 // Component nam ngoai Left Controller vi object tay cam bi tat khi mat tin hieu
 public class VrFlashlight : MonoBehaviour
 {

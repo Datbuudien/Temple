@@ -14,9 +14,9 @@ public static class VrMenuBuilder
     private const string INPUT_ACTIONS_PATH = "Assets/_Denmau/Data/Input/PlayerControls.inputactions";
     private const string BUTTON_SPRITE = "UI/Skin/UISprite.psd";
     private const string LAYER_UI = "UI";
-    private const string TEXT_MORNING = "Morning";
-    private const string TEXT_EVENING = "Evening";
-    private const string TEXT_QUIT = "Quit";
+    private const string TEXT_MORNING = "Buổi sáng";
+    private const string TEXT_EVENING = "Buổi tối";
+    private const string TEXT_QUIT = "Thoát";
     private const float CANVAS_SCALE = 0.001f;
     private const float FONT_SIZE = 40f;
     private const float MORNING_Y = 125f;
@@ -78,7 +78,7 @@ public static class VrMenuBuilder
         serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 
-    private static Button CreateButton(string label, RectTransform parent, float y)
+    public static Button CreateButton(string label, RectTransform parent, float y)
     {
         Image image = CreateImage(label, parent, BUTTON_SIZE, y, Color.white);
         Button button = image.gameObject.AddComponent<Button>();
@@ -99,7 +99,7 @@ public static class VrMenuBuilder
         return button;
     }
 
-    private static Image CreateImage(string objectName, RectTransform parent, Vector2 size, float y, Color color)
+    public static Image CreateImage(string objectName, RectTransform parent, Vector2 size, float y, Color color)
     {
         GameObject imageObject = new GameObject(objectName, typeof(RectTransform));
         RectTransform rect = imageObject.GetComponent<RectTransform>();

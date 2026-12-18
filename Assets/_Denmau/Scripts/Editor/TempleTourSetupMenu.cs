@@ -9,11 +9,13 @@ using UnityEngine.SceneManagement;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
 
 // Bien scene VrMain thanh chuyen tham quan: DENMAU (khuon vien) va den_chinh_den_mau (noi that den chinh, dat tach rieng).
-// Cua den chinh trong khuon vien co cong dich chuyen vao noi that, trong noi that co cong quay ra.
+// Cua den chinh trong khuon vien co bien "Enter Main Temple", trong noi that co bien "Back to Temple Grounds":
+// ngam tia teleport vao bien de qua khu kia. Cho dat bien co 1 be thuong.
 // Chay lai an toan: pad va cong dich chuyen duoc dung lai, TimeOfDay va VrMenu da co thi giu nguyen (khong mat mau da chinh)
 public static class TempleTourSetupMenu
 {
     public const string TEMPLE_PADS_GROUP = "MainTemple";
+    public const string GROUNDS_PADS_GROUP = "TempleGrounds";
 
     private const string MENU_SETUP = "Tools/DenMau/Setup Temple Tour";
     private const string MENU_REBUILD_PORTALS = "Tools/DenMau/Rebuild Temple Portals";
@@ -25,26 +27,27 @@ public static class TempleTourSetupMenu
     private const string GROUNDS_NAME = "DENMAU";
     private const string TEMPLE_NAME = "den_chinh_den_mau";
     private const string PAD_PREFAB_PATH = "Assets/_Denmau/Prefabs/PF_TeleportPad.prefab";
-    private const string PAD_MATERIAL_PATH = "Assets/_Denmau/Materials/M_TeleportPad.mat";
-    private const string PORTAL_MATERIAL_PATH = "Assets/_Denmau/Materials/M_TeleportPortal.mat";
-    private const string LABEL_BACK_MATERIAL_PATH = "Assets/_Denmau/Materials/M_PortalLabelBack.mat";
-    private const string UNLIT_SHADER = "Universal Render Pipeline/Unlit";
+    private const string SIGN_MATERIAL_PATH = "Assets/_Denmau/Materials/M_PortalSignText.mat";
     private const string SKY_MATERIAL_PATH = "Assets/_Denmau/Materials/M_SkyProcedural.mat";
 
-    private const string PORTALS_ROOT_NAME = "TemplePortals";
+    public const string PORTALS_ROOT_NAME = "TemplePortals";
+    public const string GROUNDS_PORTAL_NAME = "Portal_EnterMainTemple";
+    public const string TEMPLE_PORTAL_NAME = "Portal_BackToGrounds";
+    public const string TEMPLE_ENDPOINT_NAME = "Endpoint_MainTemple";
+    public const string GROUNDS_ENDPOINT_NAME = "Endpoint_TempleGrounds";
     private const string TIME_OF_DAY_NAME = "TimeOfDay";
-    private const string LABEL_ENTER_TEMPLE = "Enter Main Temple";
-    private const string LABEL_BACK_TO_GROUNDS = "Back to Temple Grounds";
-    private const string BASE_COLOR_PROPERTY = "_BaseColor";
-    private const string COLOR_PROPERTY = "_Color";
-    private const string SCRIPT_PROPERTY = "m_Script";
+    // Chu tieng Viet do nguoi dung tu dat tren bien (18/12/2026): giu khi dung lai cong
+    private const string LABEL_ENTER_TEMPLE = "Lối vào điện chính";
+    private const string LABEL_BACK_TO_GROUNDS = "Quay trở lại ngoài sân";
+    private const string GROUNDS_SPOT_PAD_NAME = "TP_EnterTempleSpot";
+    private const string TEMPLE_SPOT_PAD_NAME = "TP_ExitTempleSpot";
     private const float LABEL_HEIGHT = 1.5f;
     private const float LABEL_FONT_SIZE = 1.6f;
-    private const float LABEL_BACK_OFFSET = 0.02f;
-    private const float LABEL_PADDING = 0.15f;
+    // Don vi cua shader TMP (0..1 theo do day net SDF)
+    private const float SIGN_OUTLINE_WIDTH = 0.25f;
+    private const float SIGN_FACE_DILATE = 0.1f;
     private const float GROUND_PROBE_HEIGHT = 1.2f;
     private const float GROUND_PROBE_LENGTH = 3f;
-    private const float PORTAL_SURFACE_OFFSET = 0.01f;
 
     // Mat tien den trong khuon vien xoay lech khoang 12 do so voi truc Z
     private const float GROUNDS_FACING_HALL = 192f;
@@ -53,9 +56,7 @@ public static class TempleTourSetupMenu
     // Chu quay ve phia nguoi dung giua den
     private const float TEMPLE_PORTAL_YAW = 45f;
 
-    private static readonly Color PORTAL_COLOR = new Color(0.15f, 1f, 0.35f, 1f);
-    private static readonly Color LABEL_BACK_COLOR = new Color(0.04f, 0.06f, 0.05f, 1f);
-    private static readonly Vector2 LABEL_SIZE = new Vector2(3f, 0.4f);
+    private static readonly Color SIGN_OUTLINE_COLOR = new Color(0.02f, 0.03f, 0.02f, 1f);
 
     // Toa do tinh theo goc cua tung model -> doi cho model roi chay lai menu van dung
     private static readonly Vector3 START_LOCAL = new Vector3(-21.4f, 0f, -40f);
@@ -90,7 +91,7 @@ public static class TempleTourSetupMenu
         EditorUtility.DisplayDialog(DIALOG_TITLE, $"{Setup(SceneManager.GetActiveScene())}\nPress Ctrl+S to save the scene.", DIALOG_OK);
     }
 
-    // Rieng 2 cong: khong dung toi teleport pad da chinh tay
+    // Rieng 2 cong (bien + be thuong o cho dat bien): cac teleport pad khac da chinh tay khong bi dung toi
     [MenuItem(MENU_REBUILD_PORTALS)]
     private static void RebuildPortalsFromMenu()
     {
@@ -115,10 +116,14 @@ public static class TempleTourSetupMenu
 
         Undo.SetCurrentGroupName(UNDO_NAME);
         int undoGroup = Undo.GetCurrentGroup();
-        BuildPortals(scene, padPrefab, grounds.transform, temple.transform);
+        StringBuilder report = new StringBuilder();
+        BuildPortals(scene, grounds.transform, temple.transform);
+        report.AppendLine($"Both portal signs were rebuilt; {BuildPortalSpotPads(scene, padPrefab, grounds.transform, temple.transform)} normal pad(s) placed under them. Other pads were not touched.");
+        AppendPadMenus(scene, report);
         Undo.CollapseUndoOperations(undoGroup);
         EditorSceneManager.MarkSceneDirty(scene);
-        return "Both temple portals were rebuilt. Teleport pads were not touched.";
+        report.Append("Run Apply Quest Optimizations, then Build Minimap, then Setup Visitor Guide.");
+        return report.ToString();
     }
 
     public static string Setup(Scene scene)
@@ -141,10 +146,11 @@ public static class TempleTourSetupMenu
         report.AppendLine($"{TEMPLE_NAME}: {TempleColliderBuilder.Build(temple)}.");
         Physics.SyncTransforms();
 
-        BuildPortals(scene, padPrefab, grounds.transform, temple.transform);
+        BuildPortals(scene, grounds.transform, temple.transform);
         report.AppendLine($"Temple grounds: {TeleportAnchorGenerator.Generate(CreateGroundsSettings(grounds), padPrefab)} teleport pads.");
         report.AppendLine($"Main temple: {TeleportAnchorGenerator.Generate(CreateTempleSettings(temple), padPrefab)} teleport pads.");
-        report.AppendLine(StandingPadHiderMenu.Setup(scene));
+        report.AppendLine($"Portal signs: {BuildPortalSpotPads(scene, padPrefab, grounds.transform, temple.transform)} normal pad(s) placed under them.");
+        AppendPadMenus(scene, report);
         SetupRig(rig, ToGround(grounds.transform, START_LOCAL));
         report.AppendLine($"Time of day: {SetupTimeOfDay(scene, sun, rig.Camera)}");
 
@@ -159,12 +165,19 @@ public static class TempleTourSetupMenu
         return AssetDatabase.LoadAssetAtPath<GameObject>(PAD_PREFAB_PATH);
     }
 
+    // Be moi o cho bien phai vao danh sach an khi khong ngam / an khi dung len
+    private static void AppendPadMenus(Scene scene, StringBuilder report)
+    {
+        report.AppendLine(StandingPadHiderMenu.Setup(scene));
+        report.AppendLine(TeleportPadVisibilityMenu.Setup(scene));
+    }
+
     public static TeleportAnchorSettings CreateGroundsSettings(GameObject grounds)
     {
         TeleportAnchorSettings settings = new TeleportAnchorSettings
         {
             mapRoot = grounds,
-            groupName = "TempleGrounds",
+            groupName = GROUNDS_PADS_GROUP,
             startPoint = ToGround(grounds.transform, START_LOCAL),
             maxTeleportDistance = 6f,
         };
@@ -200,7 +213,9 @@ public static class TempleTourSetupMenu
         return FindRoot(scene, TEMPLE_NAME);
     }
 
-    private static void BuildPortals(Scene scene, GameObject padPrefab, Transform grounds, Transform temple)
+    // Cong = bien chi dan dang nut: tro tia tay cam vao bien roi bop co thi qua khu kia (khong con la diem teleport).
+    // Bien khong co nen (nguoi dung yeu cau), chu co vien toi de doc duoc tren tuong trang
+    private static void BuildPortals(Scene scene, Transform grounds, Transform temple)
     {
         GameObject oldRoot = FindRoot(scene, PORTALS_ROOT_NAME);
         if (oldRoot != null)
@@ -209,15 +224,48 @@ public static class TempleTourSetupMenu
         }
 
         GameObject root = new GameObject(PORTALS_ROOT_NAME);
+        SceneManager.MoveGameObjectToScene(root, scene);
         Undo.RegisterCreatedObjectUndo(root, UNDO_NAME);
-        Material portalMaterial = LoadOrCreatePortalMaterial();
+        TeleportationProvider provider = FindInScene<TeleportationProvider>(scene);
+        XROrigin rig = FindInScene<XROrigin>(scene);
+        Camera eventCamera = rig != null ? rig.Camera : null;
 
-        Transform templeEndpoint = CreateEndpoint(root.transform, "Endpoint_MainTemple", ToGround(temple, TEMPLE_ENDPOINT_LOCAL), TEMPLE_FACING_ALTAR);
-        Transform groundsEndpoint = CreateEndpoint(root.transform, "Endpoint_TempleGrounds", ToGround(grounds, GROUNDS_ENDPOINT_LOCAL), GROUNDS_FACING_GATE);
-        CreatePortal(root.transform, padPrefab, portalMaterial, "Portal_EnterMainTemple", LABEL_ENTER_TEMPLE,
-            ToGround(grounds, GROUNDS_PORTAL_LOCAL), GROUNDS_FACING_HALL, templeEndpoint);
-        CreatePortal(root.transform, padPrefab, portalMaterial, "Portal_BackToGrounds", LABEL_BACK_TO_GROUNDS,
-            ToGround(temple, TEMPLE_PORTAL_LOCAL), TEMPLE_PORTAL_YAW, groundsEndpoint);
+        Transform templeEndpoint = CreateEndpoint(root.transform, TEMPLE_ENDPOINT_NAME, ToGround(temple, TEMPLE_ENDPOINT_LOCAL), TEMPLE_FACING_ALTAR);
+        Transform groundsEndpoint = CreateEndpoint(root.transform, GROUNDS_ENDPOINT_NAME, ToGround(grounds, GROUNDS_ENDPOINT_LOCAL), GROUNDS_FACING_GATE);
+        PortalSignBuilder.Create(root.transform, GROUNDS_PORTAL_NAME, LABEL_ENTER_TEMPLE, LABEL_FONT_SIZE,
+            ToGround(grounds, GROUNDS_PORTAL_LOCAL) + Vector3.up * LABEL_HEIGHT, Quaternion.Euler(0f, GROUNDS_FACING_HALL, 0f),
+            templeEndpoint, provider, eventCamera);
+        PortalSignBuilder.Create(root.transform, TEMPLE_PORTAL_NAME, LABEL_BACK_TO_GROUNDS, LABEL_FONT_SIZE,
+            ToGround(temple, TEMPLE_PORTAL_LOCAL) + Vector3.up * LABEL_HEIGHT, Quaternion.Euler(0f, TEMPLE_PORTAL_YAW, 0f),
+            groundsEndpoint, provider, eventCamera);
+    }
+
+    // Cho dung duoi bien tung la be cong: gio la be thuong, nam trong nhom pad cua khu de an / hien cung cac be khac.
+    // Phai goi sau Teleport Anchor Generator (no xoa ca nhom). Tra ve so be dat duoc
+    private static int BuildPortalSpotPads(Scene scene, GameObject padPrefab, Transform grounds, Transform temple)
+    {
+        int count = 0;
+        count += ReplaceSpotPad(scene, padPrefab, GROUNDS_PADS_GROUP, GROUNDS_SPOT_PAD_NAME, ToGround(grounds, GROUNDS_PORTAL_LOCAL));
+        count += ReplaceSpotPad(scene, padPrefab, TEMPLE_PADS_GROUP, TEMPLE_SPOT_PAD_NAME, ToGround(temple, TEMPLE_PORTAL_LOCAL));
+        return count;
+    }
+
+    private static int ReplaceSpotPad(Scene scene, GameObject padPrefab, string groupName, string padName, Vector3 point)
+    {
+        Transform group = TeleportAnchorGenerator.FindGroup(scene, groupName);
+        if (group == null)
+        {
+            return 0;
+        }
+
+        Transform oldPad = group.Find(padName);
+        if (oldPad != null)
+        {
+            Undo.DestroyObjectImmediate(oldPad.gameObject);
+        }
+
+        TeleportAnchorGenerator.CreateAnchor(padPrefab, group, point, padName);
+        return 1;
     }
 
     private static Transform CreateEndpoint(Transform parent, string endpointName, Vector3 position, float yaw)
@@ -228,123 +276,21 @@ public static class TempleTourSetupMenu
         return endpoint.transform;
     }
 
-    private static void CreatePortal(Transform parent, GameObject padPrefab, Material material, string portalName, string label,
-        Vector3 position, float yaw, Transform endpoint)
+    // Ban sao vat lieu cua font + vien toi: bo nen roi chu xanh van doc duoc tren tuong trang / nen troi
+    public static Material LoadOrCreateSignMaterial(TMP_FontAsset font)
     {
-        GameObject portal = (GameObject)PrefabUtility.InstantiatePrefab(padPrefab, parent);
-        portal.name = portalName;
-        portal.transform.SetPositionAndRotation(position + Vector3.up * PORTAL_SURFACE_OFFSET, Quaternion.Euler(0f, yaw, 0f));
-
-        TemplePortalAnchor anchor = ReplaceWithPortalAnchor(portal);
-        VrMenuBuilder.AssignReference(anchor, "destination", endpoint);
-        anchor.matchOrientation = MatchOrientation.TargetUpAndForward;
-        anchor.matchDirectionalInput = false;
-        PrefabUtility.RecordPrefabInstancePropertyModifications(anchor);
-
-        TeleportPadHighlight highlight = portal.GetComponentInChildren<TeleportPadHighlight>(true);
-        VrMenuBuilder.AssignReference(highlight, "normalMaterial", material);
-        Renderer padRenderer = (Renderer)new SerializedObject(highlight).FindProperty("padRenderer").objectReferenceValue;
-        padRenderer.sharedMaterial = material;
-        PrefabUtility.RecordPrefabInstancePropertyModifications(padRenderer);
-
-        GameObject labelObject = new GameObject("Label");
-        labelObject.transform.SetParent(portal.transform, false);
-        labelObject.transform.localPosition = Vector3.up * LABEL_HEIGHT;
-        TextMeshPro text = labelObject.AddComponent<TextMeshPro>();
-        text.rectTransform.sizeDelta = LABEL_SIZE;
-        text.text = label;
-        text.fontSize = LABEL_FONT_SIZE;
-        text.alignment = TextAlignmentOptions.Center;
-        text.color = PORTAL_COLOR;
-        CreateLabelBack(labelObject.transform, text.GetPreferredValues(label));
-    }
-
-    // Prefab be dung TeleportationAnchor thuong -> doi sang TemplePortalAnchor, giu nguyen thong so va moi cho dang tro toi no
-    private static TemplePortalAnchor ReplaceWithPortalAnchor(GameObject portal)
-    {
-        TeleportationAnchor oldAnchor = portal.GetComponentInChildren<TeleportationAnchor>(true);
-        TemplePortalAnchor newAnchor = oldAnchor.gameObject.AddComponent<TemplePortalAnchor>();
-        SerializedObject target = new SerializedObject(newAnchor);
-        SerializedProperty source = new SerializedObject(oldAnchor).GetIterator();
-        bool enterChildren = true;
-        while (source.NextVisible(enterChildren))
+        Material material = AssetDatabase.LoadAssetAtPath<Material>(SIGN_MATERIAL_PATH);
+        if (material == null)
         {
-            enterChildren = false;
-            if (source.propertyPath != SCRIPT_PROPERTY)
-            {
-                target.CopyFromSerializedProperty(source);
-            }
+            material = new Material(font.material);
+            AssetDatabase.CreateAsset(material, SIGN_MATERIAL_PATH);
         }
 
-        target.ApplyModifiedPropertiesWithoutUndo();
-        foreach (Component component in portal.GetComponentsInChildren<Component>(true))
-        {
-            if (component != oldAnchor && component != newAnchor)
-            {
-                RedirectReferences(component, oldAnchor, newAnchor);
-            }
-        }
-
-        Object.DestroyImmediate(oldAnchor);
-        return newAnchor;
-    }
-
-    private static void RedirectReferences(Component component, Object from, Object to)
-    {
-        SerializedObject serialized = new SerializedObject(component);
-        SerializedProperty property = serialized.GetIterator();
-        while (property.Next(true))
-        {
-            if (property.propertyType == SerializedPropertyType.ObjectReference && property.objectReferenceValue == from)
-            {
-                property.objectReferenceValue = to;
-            }
-        }
-
-        serialized.ApplyModifiedPropertiesWithoutUndo();
-    }
-
-    // Tuong den mau trang: khong co nen toi thi khong doc duoc chu
-    private static void CreateLabelBack(Transform label, Vector2 textSize)
-    {
-        GameObject back = GameObject.CreatePrimitive(PrimitiveType.Quad);
-        back.name = "Back";
-        Object.DestroyImmediate(back.GetComponent<Collider>());
-        back.transform.SetParent(label, false);
-        back.transform.localPosition = Vector3.forward * LABEL_BACK_OFFSET;
-        back.transform.localScale = new Vector3(textSize.x + LABEL_PADDING * 2f, textSize.y + LABEL_PADDING, 1f);
-
-        Renderer backRenderer = back.GetComponent<Renderer>();
-        backRenderer.sharedMaterial = LoadOrCreateLabelBackMaterial();
-        backRenderer.shadowCastingMode = ShadowCastingMode.Off;
-    }
-
-    private static Material LoadOrCreateLabelBackMaterial()
-    {
-        Material material = AssetDatabase.LoadAssetAtPath<Material>(LABEL_BACK_MATERIAL_PATH);
-        if (material != null)
-        {
-            return material;
-        }
-
-        material = new Material(Shader.Find(UNLIT_SHADER));
-        material.SetColor(BASE_COLOR_PROPERTY, LABEL_BACK_COLOR);
-        AssetDatabase.CreateAsset(material, LABEL_BACK_MATERIAL_PATH);
-        return material;
-    }
-
-    private static Material LoadOrCreatePortalMaterial()
-    {
-        Material material = AssetDatabase.LoadAssetAtPath<Material>(PORTAL_MATERIAL_PATH);
-        if (material != null)
-        {
-            return material;
-        }
-
-        material = new Material(AssetDatabase.LoadAssetAtPath<Material>(PAD_MATERIAL_PATH));
-        material.SetColor(BASE_COLOR_PROPERTY, PORTAL_COLOR);
-        material.SetColor(COLOR_PROPERTY, PORTAL_COLOR);
-        AssetDatabase.CreateAsset(material, PORTAL_MATERIAL_PATH);
+        material.EnableKeyword(ShaderUtilities.Keyword_Outline);
+        material.SetFloat(ShaderUtilities.ID_OutlineWidth, SIGN_OUTLINE_WIDTH);
+        material.SetColor(ShaderUtilities.ID_OutlineColor, SIGN_OUTLINE_COLOR);
+        material.SetFloat(ShaderUtilities.ID_FaceDilate, SIGN_FACE_DILATE);
+        EditorUtility.SetDirty(material);
         return material;
     }
 
@@ -458,7 +404,7 @@ public static class TempleTourSetupMenu
         return null;
     }
 
-    private static GameObject FindRoot(Scene scene, string rootName)
+    public static GameObject FindRoot(Scene scene, string rootName)
     {
         foreach (GameObject root in scene.GetRootGameObjects())
         {

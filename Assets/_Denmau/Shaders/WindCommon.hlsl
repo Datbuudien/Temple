@@ -15,18 +15,24 @@ float GetWindGust(float3 originWS)
 }
 
 // Anh sang khuech tan don gian (khong bong loang): den mat troi + bong, ambient, den phu ban dem.
-// translucency: phan sang xuyen qua tu mat sau (la, vai mong)
-half3 ShadeDiffuse(half3 albedo, float3 positionWS, float4 positionCS, half3 normalWS, half translucency)
+// translucency: phan sang xuyen qua tu mat sau (la, vai mong).
+// shadowLift (m): doi diem tra bong ve phia mat troi. La moi la 1 tam phang dat lung tung, shadow map tren Quest qua tho
+// nen la tu do bong len chinh no thanh cac cham lom dom; nang len 1 doan thi chi con bong cua tan la khac phia tren.
+// selfShadowStrength: do dam bong mat troi tren chinh be mat nay (bong do xuong dat khong doi)
+half3 ShadeDiffuse(half3 albedo, float3 positionWS, float4 positionCS, half3 normalWS, half translucency,
+    float shadowLift, half selfShadowStrength)
 {
     InputData inputData = (InputData)0;
     inputData.positionWS = positionWS;
     inputData.normalWS = normalWS;
     inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(positionCS);
 
-    Light mainLight = GetMainLight(TransformWorldToShadowCoord(positionWS));
+    float3 shadowPositionWS = positionWS + _MainLightPosition.xyz * shadowLift;
+    Light mainLight = GetMainLight(TransformWorldToShadowCoord(shadowPositionWS));
+    half shadow = LerpWhiteTo(mainLight.shadowAttenuation, selfShadowStrength);
     half facing = dot(normalWS, mainLight.direction);
     half diffuse = saturate(facing) + saturate(-facing) * translucency;
-    half3 lighting = mainLight.color * (diffuse * mainLight.shadowAttenuation) + SampleSH(normalWS);
+    half3 lighting = mainLight.color * (diffuse * shadow) + SampleSH(normalWS);
 
 #if defined(_ADDITIONAL_LIGHTS) || defined(_ADDITIONAL_LIGHTS_VERTEX)
     uint pixelLightCount = GetAdditionalLightsCount();

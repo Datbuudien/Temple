@@ -317,8 +317,14 @@ public static class TeleportAnchorGenerator
 
     private static void CreateAnchor(GameObject anchorPrefab, Transform group, Vector3 point, int index)
     {
+        CreateAnchor(anchorPrefab, group, point, string.Format(ANCHOR_NAME_FORMAT, index));
+    }
+
+    // point = mat dat noi dat be. TempleTourSetupMenu dung de dat be thuong o cho cong cu
+    public static GameObject CreateAnchor(GameObject anchorPrefab, Transform group, Vector3 point, string anchorName)
+    {
         GameObject anchor = (GameObject)PrefabUtility.InstantiatePrefab(anchorPrefab, group);
-        anchor.name = string.Format(ANCHOR_NAME_FORMAT, index);
+        anchor.name = anchorName;
         anchor.transform.SetPositionAndRotation(point + Vector3.up * SURFACE_OFFSET, Quaternion.identity);
 
         // Giu huong nhin khi toi pad, can phai xoay mui ten huong teleport (giong Test_3D)
@@ -330,5 +336,6 @@ public static class TeleportAnchorGenerator
         }
 
         Undo.RegisterCreatedObjectUndo(anchor, UNDO_GENERATE);
+        return anchor;
     }
 }

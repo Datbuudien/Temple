@@ -1,11 +1,16 @@
+using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Menu VR: nut A tay cam phai (InputReader.MenuTogglePressed) bat/tat bang chon buoi + nut Quit thoat app.
-// Dong bang = bam lai nut A.
+// Menu VR: nut A tay cam phai (InputReader.MenuTogglePressed) bat/tat bang chon buoi, thuyet minh, xem lai huong dan
+// + nut Quit thoat app. Dong bang = bam lai nut A.
+// Nut thuyet minh / huong dan khong bat buoc: scene cu chua chay menu Setup Visitor Guide van dung duoc
 public class VrMenuPanel : MonoBehaviour
 {
     private const float MIN_FORWARD_SQR = 0.001f;
+    private const string NARRATION_PLAY_TEXT = "Nghe thuyết minh";
+    private const string NARRATION_STOP_TEXT = "Dừng thuyết minh";
 
     [SerializeField] private InputReader inputReader;
     [SerializeField] private TimeOfDayController timeOfDay;
@@ -16,6 +21,14 @@ public class VrMenuPanel : MonoBehaviour
     [SerializeField] private Button morningButton;
     [SerializeField] private Button eveningButton;
     [SerializeField] private Button quitButton;
+    [Tooltip("Nut bat / tat thuyet minh (to sang khi dang phat). De trong neu khong dung.")]
+    [SerializeField] private Button narrationButton;
+    [Tooltip("Chu tren nut thuyet minh, doi Play / Stop theo trang thai. De trong thi chi doi mau.")]
+    [SerializeField] private TMP_Text narrationLabel;
+    [SerializeField] private NarrationPlayer narration;
+    [Tooltip("Nut mo lai huong dan tu dau. De trong neu khong dung.")]
+    [SerializeField] private Button tutorialButton;
+    [SerializeField] private TutorialPanel tutorial;
     [Tooltip("Khoang cach tu dau nguoi choi toi bang UI (m). Trong den chat nen de gan de bang khong lun vao tuong.")]
     [SerializeField] private float distance = 0.8f;
     [Tooltip("Bang dang mo nhung o xa hon muc nay (vua teleport di) thi nut A dua bang ve truoc mat thay vi dong (m).")]
@@ -32,6 +45,9 @@ public class VrMenuPanel : MonoBehaviour
     [SerializeField] private Color quitHoverColor = new Color(1f, 0.5f, 0.45f, 1f);
     [Tooltip("Thoi gian chuyen mau khi tro vao / roi khoi o (giay).")]
     [SerializeField] private float colorFadeDuration = 0.05f;
+
+    // Bang huong dan nghe de tam an khi menu mo (menu gan hon, che mat bang)
+    public event Action<bool> OpenChanged;
 
     public bool IsOpen => menuRoot != null && menuRoot.activeSelf;
 
@@ -50,6 +66,18 @@ public class VrMenuPanel : MonoBehaviour
         eveningButton.onClick.AddListener(OnEveningClicked);
         quitButton.onClick.AddListener(OnQuitClicked);
         ApplyColors(quitButton, quitColor, quitHoverColor);
+        if (HasNarration())
+        {
+            narrationButton.onClick.AddListener(OnNarrationClicked);
+            ApplyColors(narrationButton, normalColor, hoverColor);
+        }
+
+        if (HasTutorial())
+        {
+            tutorialButton.onClick.AddListener(OnTutorialClicked);
+            ApplyColors(tutorialButton, normalColor, hoverColor);
+        }
+
         menuRoot.SetActive(false);
     }
 
@@ -62,6 +90,10 @@ public class VrMenuPanel : MonoBehaviour
 
         inputReader.MenuTogglePressed += OnMenuTogglePressed;
         timeOfDay.TimeOfDayChanged += OnTimeOfDayChanged;
+        if (HasNarration())
+        {
+            narration.PlayingChanged += OnNarrationPlayingChanged;
+        }
     }
 
     void OnDisable()
@@ -73,6 +105,11 @@ public class VrMenuPanel : MonoBehaviour
 
         inputReader.MenuTogglePressed -= OnMenuTogglePressed;
         timeOfDay.TimeOfDayChanged -= OnTimeOfDayChanged;
+        if (HasNarration())
+        {
+            narration.PlayingChanged -= OnNarrationPlayingChanged;
+        }
+
         Close();
     }
 
@@ -80,6 +117,10 @@ public class VrMenuPanel : MonoBehaviour
     void Start()
     {
         HighlightTimeOfDay(timeOfDay.Current);
+        if (HasNarration())
+        {
+            ShowNarrationState(narration.IsPlaying);
+        }
     }
 
     void OnDestroy()
@@ -87,20 +128,26 @@ public class VrMenuPanel : MonoBehaviour
         RemoveListeners(morningButton);
         RemoveListeners(eveningButton);
         RemoveListeners(quitButton);
+        RemoveListeners(narrationButton);
+        RemoveListeners(tutorialButton);
     }
 
     public void Open()
     {
         PlaceInFrontOfHead();
         menuRoot.SetActive(true);
+        OpenChanged?.Invoke(true);
     }
 
     public void Close()
     {
-        if (menuRoot != null)
+        if (menuRoot == null || !menuRoot.activeSelf)
         {
-            menuRoot.SetActive(false);
+            return;
         }
+
+        menuRoot.SetActive(false);
+        OpenChanged?.Invoke(false);
     }
 
     private void OnMenuTogglePressed()
@@ -127,6 +174,32 @@ public class VrMenuPanel : MonoBehaviour
     private void OnEveningClicked()
     {
         timeOfDay.TransitionTo(TimeOfDay.Evening);
+    }
+
+    private void OnNarrationClicked()
+    {
+        narration.Toggle();
+    }
+
+    // Dong menu de bang huong dan hien ra khong bi menu che
+    private void OnTutorialClicked()
+    {
+        Close();
+        tutorial.Show();
+    }
+
+    private void OnNarrationPlayingChanged(bool isPlaying)
+    {
+        ShowNarrationState(isPlaying);
+    }
+
+    private void ShowNarrationState(bool isPlaying)
+    {
+        ApplyColors(narrationButton, isPlaying ? selectedColor : normalColor, hoverColor);
+        if (narrationLabel != null)
+        {
+            narrationLabel.text = isPlaying ? NARRATION_STOP_TEXT : NARRATION_PLAY_TEXT;
+        }
     }
 
     private void OnQuitClicked()
@@ -189,6 +262,16 @@ public class VrMenuPanel : MonoBehaviour
     {
         return inputReader != null && timeOfDay != null && menuRoot != null && head != null
             && morningButton != null && eveningButton != null && quitButton != null;
+    }
+
+    private bool HasNarration()
+    {
+        return narrationButton != null && narration != null;
+    }
+
+    private bool HasTutorial()
+    {
+        return tutorialButton != null && tutorial != null;
     }
 
     private static void RemoveListeners(Button button)

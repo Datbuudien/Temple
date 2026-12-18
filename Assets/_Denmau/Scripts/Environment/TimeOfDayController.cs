@@ -108,6 +108,10 @@ public class TimeOfDayController : MonoBehaviour
     [Tooltip("Thoi gian chuyen buoi (giay). 0 = doi ngay.")]
     [Min(0f)]
     [SerializeField] private float transitionDuration = 4f;
+    [Tooltip("Bong mat troi buoi sang. Soft: bong cay mem, het lom dom tren kinh.")]
+    [SerializeField] private LightShadows morningSunShadows = LightShadows.Soft;
+    [Tooltip("Bong mat troi buoi toi. Tren Quest URP dung chung 1 kieu loc bong cho moi den: Soft o day lam mem ca bong den cot.")]
+    [SerializeField] private LightShadows eveningSunShadows = LightShadows.Hard;
     // Morning sang nhu buoi Noon cua Test_3D. Ambient = do tu chinh bau troi nay (SH) x 1.15 nhu Noon.
     // Chi khac huong nang: den quay mat ve +Z nen nang phai chieu tu phia do, giu huong Noon goc thi mat den nam trong bong
     [SerializeField] private LightingPreset morning = new LightingPreset
@@ -294,8 +298,10 @@ public class TimeOfDayController : MonoBehaviour
         skyboxInstance.SetFloat(STAR_INTENSITY_ID, sky.starIntensity);
     }
 
+    // Doi ngay dau chuyen buoi: den cot bat / tat dan trong luc chuyen, bong chi khac o mep nen khong thay giat
     private void SetCurrent(TimeOfDay timeOfDay)
     {
+        sun.shadows = timeOfDay == TimeOfDay.Evening ? eveningSunShadows : morningSunShadows;
         Current = timeOfDay;
         TimeOfDayChanged?.Invoke(timeOfDay);
     }

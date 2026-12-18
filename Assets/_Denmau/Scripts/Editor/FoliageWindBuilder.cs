@@ -22,7 +22,10 @@ public static class FoliageWindBuilder
     // Chau, bon dat thap hon muc nay thi gio khong lay duoc -> giu vat lieu goc
     private const float MIN_TRUNK_TOP = 1.5f;
     private const float LEAF_CUTOFF = 0.4f;
-    private const float LEAF_FLUTTER = 0.018f;
+    // 1.8 cm lam canh nam chung vat lieu voi la uon nhu ran (nguoi dung che); 0.6 cm chi con la lap lanh
+    private const float LEAF_FLUTTER = 0.006f;
+    // "than" = than cay: vat lieu cat alpha ten co chu nay chua ca than go (THANLA, thanco...) -> khong rung la
+    private const string TRUNK_NAME_PART = "than";
     private const float LEAF_TRANSLUCENCY = 0.35f;
 
     public static string Build(GameObject grounds)
@@ -135,7 +138,8 @@ public static class FoliageWindBuilder
         material.SetFloat("_Cutoff", LEAF_CUTOFF);
         material.SetFloat("_AlphaClip", isLeaf ? 1f : 0f);
         material.SetFloat("_Cull", (float)(isLeaf ? CullMode.Off : CullMode.Back));
-        material.SetFloat("_Flutter", isLeaf ? LEAF_FLUTTER : 0f);
+        bool hasTrunk = source.name.IndexOf(TRUNK_NAME_PART, System.StringComparison.OrdinalIgnoreCase) >= 0;
+        material.SetFloat("_Flutter", isLeaf && !hasTrunk ? LEAF_FLUTTER : 0f);
         material.SetFloat("_Translucency", isLeaf ? LEAF_TRANSLUCENCY : 0f);
         material.renderQueue = (int)(isLeaf ? RenderQueue.AlphaTest : RenderQueue.Geometry);
         if (isLeaf)

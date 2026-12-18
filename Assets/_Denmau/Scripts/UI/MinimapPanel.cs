@@ -1,8 +1,8 @@
 using UnityEngine;
 
 // Minimap tren tay cam trai, bam Y bat / tat. Ban do ve phang kieu ban do dan duong (duong di sang, cong trinh toi, cay xanh,
-// cham xanh = cho teleport, co ten tung khu). Nguoi choi luon o giua; mac dinh ban do xoay theo huong nhin (huong dang nhin o tren).
-// Anh + cham + nhan do MinimapBuilder dung san trong Editor, luc chay chi doi vi tri / goc xoay.
+// co ten tung khu, khong ve cham pad). Nguoi choi luon o giua; mac dinh ban do xoay theo huong nhin (huong dang nhin o tren).
+// Anh + nhan do MinimapBuilder dung san trong Editor, luc chay chi doi vi tri / goc xoay.
 // 2 model chong toa do nen khu hien tai lay tu TempleAreaCulling, khong tu vi tri
 public class MinimapPanel : MonoBehaviour
 {
