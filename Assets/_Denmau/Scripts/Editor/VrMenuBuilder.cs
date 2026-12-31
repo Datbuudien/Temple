@@ -78,7 +78,7 @@ public static class VrMenuBuilder
         serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 
-    public static Button CreateButton(string label, RectTransform parent, float y)
+    private static Button CreateButton(string label, RectTransform parent, float y)
     {
         Image image = CreateImage(label, parent, BUTTON_SIZE, y, Color.white);
         Button button = image.gameObject.AddComponent<Button>();
@@ -99,7 +99,7 @@ public static class VrMenuBuilder
         return button;
     }
 
-    public static Image CreateImage(string objectName, RectTransform parent, Vector2 size, float y, Color color)
+    private static Image CreateImage(string objectName, RectTransform parent, Vector2 size, float y, Color color)
     {
         GameObject imageObject = new GameObject(objectName, typeof(RectTransform));
         RectTransform rect = imageObject.GetComponent<RectTransform>();

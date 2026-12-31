@@ -13,6 +13,8 @@ public class TeleportPadVisibility : MonoBehaviour
     [Tooltip("Hinh cac be can an. Them / sinh lai be thi chay lai menu Show Pads Only When Aiming.")]
     [SerializeField] private Renderer[] padRenderers;
 
+    public bool ArePadsVisible { get; private set; }
+
     void Awake()
     {
         if (!HasReferences())
@@ -67,6 +69,20 @@ public class TeleportPadVisibility : MonoBehaviour
         SetPadsVisible(true);
     }
 
+    // Public cho ban xem tren may tinh (CastBindings): be hien / an theo kinh
+    public void SetPadsVisible(bool visible)
+    {
+        ArePadsVisible = visible;
+        foreach (Renderer pad in padRenderers)
+        {
+            // Be bi xoa tay trong scene de lai o trong
+            if (pad != null)
+            {
+                pad.forceRenderingOff = !visible;
+            }
+        }
+    }
+
     private void OnInteractorRegistered(InteractorRegisteredEventArgs args)
     {
         SetPadsVisible(true);
@@ -89,18 +105,6 @@ public class TeleportPadVisibility : MonoBehaviour
         }
 
         return false;
-    }
-
-    private void SetPadsVisible(bool visible)
-    {
-        foreach (Renderer pad in padRenderers)
-        {
-            // Be bi xoa tay trong scene de lai o trong
-            if (pad != null)
-            {
-                pad.forceRenderingOff = !visible;
-            }
-        }
     }
 
     private bool HasReferences()

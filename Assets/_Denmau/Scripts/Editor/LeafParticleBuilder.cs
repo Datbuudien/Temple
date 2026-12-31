@@ -15,12 +15,12 @@ public static class LeafParticleBuilder
     private const string FOLLOWER_NAME = "AroundPlayer";
     private const float FULL_TURN = Mathf.PI * 2f;
 
-    // Nguoi dung thay la roi nhieu qua: giam 30% (18/12/2026, truoc la 30 hat / 2.5 hat moi giay)
-    private const int FALLING_MAX_PARTICLES = 21;
-    private const float FALLING_RATE = 1.75f;
+    // Nguoi dung thay la roi nhieu qua: giam 30% (18/12/2026) roi them 30% (21/12/2026), ban dau 30 hat / 2.5 hat moi giay
+    private const int FALLING_MAX_PARTICLES = 15;
+    private const float FALLING_RATE = 1.225f;
     private const string GROUND_NAME = "GroundLeaves";
-    private const int GROUND_MAX_PARTICLES = 21;
-    private const float GROUND_RATE = 2.8f;
+    private const int GROUND_MAX_PARTICLES = 15;
+    private const float GROUND_RATE = 1.96f;
     private const float GROUND_LIFETIME = 7f;
     private const float MIN_FALL_SPEED = 0.7f;
     private const float MAX_FALL_SPEED = 1.1f;

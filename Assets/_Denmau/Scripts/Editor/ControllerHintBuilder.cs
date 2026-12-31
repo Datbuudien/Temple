@@ -13,7 +13,7 @@ public static class ControllerHintBuilder
 {
     public const string LEFT_CONTROLLER_NAME = "Left Controller";
 
-    private const string RIGHT_CONTROLLER_NAME = "Right Controller";
+    public const string RIGHT_CONTROLLER_NAME = "Right Controller";
     private const string GROUP_NAME = "ControllerHints";
     private const string UNDO_NAME = "Build Controller Hints";
     private const string LINE_MATERIAL_RESOURCE = "Sprites-Default.mat";
@@ -65,10 +65,8 @@ public static class ControllerHintBuilder
     public static string Build(XROrigin rig, VrMenuPanel menuPanel)
     {
         List<string> missing = new List<string>();
-        List<ControllerHintPanel> panels = new List<ControllerHintPanel>();
-        int count = BuildGroup(rig, RIGHT_CONTROLLER_NAME, RIGHT_CALLOUTS, menuPanel, missing, panels)
-            + BuildGroup(rig, LEFT_CONTROLLER_NAME, LEFT_CALLOUTS, menuPanel, missing, panels);
-        AssignToTutorial(rig, panels);
+        int count = BuildGroup(rig, RIGHT_CONTROLLER_NAME, RIGHT_CALLOUTS, menuPanel, missing)
+            + BuildGroup(rig, LEFT_CONTROLLER_NAME, LEFT_CALLOUTS, menuPanel, missing);
         string note = missing.Count > 0 ? $" Skipped, not found: {string.Join(", ", missing)}." : string.Empty;
         return $"{count} labels on both controllers.{note}";
     }
@@ -101,21 +99,7 @@ public static class ControllerHintBuilder
         }
     }
 
-    // Buoc "gio 2 tay cam len" cua bang huong dan doi theo cac nhom nay; Build Minimap cung dung lai chu thich nen gan lai o day
-    private static void AssignToTutorial(XROrigin rig, List<ControllerHintPanel> panels)
-    {
-        TutorialPanel tutorial = TempleTourSetupMenu.FindInScene<TutorialPanel>(rig.gameObject.scene);
-        if (tutorial == null)
-        {
-            return;
-        }
-
-        SerializedObject serialized = new SerializedObject(tutorial);
-        AmbienceSetupMenu.AssignArray(serialized, "hintPanels", panels);
-        serialized.ApplyModifiedPropertiesWithoutUndo();
-    }
-
-    private static int BuildGroup(XROrigin rig, string handName, CalloutSpec[] specs, VrMenuPanel menuPanel, List<string> missing, List<ControllerHintPanel> panels)
+    private static int BuildGroup(XROrigin rig, string handName, CalloutSpec[] specs, VrMenuPanel menuPanel, List<string> missing)
     {
         Transform hand = FindDeep(rig.transform, handName);
         if (hand == null)
@@ -141,9 +125,7 @@ public static class ControllerHintBuilder
             callouts.Add(CreateCallout(group.transform, hand, part, spec, rig.Camera, lineMaterial));
         }
 
-        ControllerHintPanel hintPanel = group.GetComponent<ControllerHintPanel>();
-        panels.Add(hintPanel);
-        SerializedObject panel = new SerializedObject(hintPanel);
+        SerializedObject panel = new SerializedObject(group.GetComponent<ControllerHintPanel>());
         panel.FindProperty("head").objectReferenceValue = rig.Camera.transform;
         panel.FindProperty("hand").objectReferenceValue = hand;
         panel.FindProperty("menuPanel").objectReferenceValue = menuPanel;

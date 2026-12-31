@@ -63,11 +63,12 @@ public static class MinimapBuilder
     private const float NEEDLE_OFFSET = -4f;
     private const float NORTH_FONT_SIZE = 14f;
     private const float NORTH_OFFSET = 15f;
-    private const string NORTH_TEXT = "N";
-    private const string GROUNDS_TITLE = "Temple Grounds";
-    private const string TEMPLE_TITLE = "Main Temple";
-    private const string ENTRANCE_LABEL = "Main Temple";
-    private const string EXIT_LABEL = "Exit";
+    // B = Bac
+    private const string NORTH_TEXT = "B";
+    private const string GROUNDS_TITLE = "Khuôn viên đền";
+    private const string TEMPLE_TITLE = "Đền chính";
+    private const string ENTRANCE_LABEL = "Đền chính";
+    private const string EXIT_LABEL = "Lối ra";
     // Tren va truoc tay cam, nghieng ve phia mat nguoi choi
     private static readonly Vector3 MOUNT_POSITION = new Vector3(0f, 0.09f, 0.06f);
     private static readonly Vector3 MOUNT_ROTATION = new Vector3(50f, 0f, 0f);
@@ -82,27 +83,27 @@ public static class MinimapBuilder
     private static readonly Color COMPASS_COLOR = new Color(0f, 0f, 0f, 0.7f);
     private static readonly Color NEEDLE_COLOR = new Color(0.9f, 0.25f, 0.2f, 1f);
 
-    // Ten object lay tu model (glTF giu ten node), chu tieng Anh: nguoi dung sua trong asset
+    // Ten object lay tu model (glTF giu ten node), chu tieng Viet: nguoi dung sua trong asset
     private static readonly string[,] DEFAULT_LABELS =
     {
-        { "Front Hall", "nhachinhtruoc", "0" },
-        { "Rear Hall", "nhachinhsau", "0" },
-        { "Left Wing", "nhaphutrai", "0" },
-        { "Right Wing", "nhaphuphai", "0" },
-        { "Storehouse", "nhakho", "0" },
-        { "Restroom", "nhavs", "0" },
-        { "Incense House", "nhadotnhang", "0" },
-        { "Rock Garden", "hon non bo", "0" },
-        { "Flagpole", "CotCo", "0" },
-        { "Tomb", "phanmo", "0" },
-        { "Garden", "tieucanh", "0" },
-        { "Old Vehicles", "Xe", "0" },
-        { "Main Altar", "banthoto", "1" },
-        { "Left Altar", "banthotrai2 1", "1" },
-        { "Right Altar", "banthophai2 1", "1" },
-        { "Palanquin", "KIEU", "1" },
-        { "Great Bell", "chuongto", "1" },
-        { "Donation Box", "homcongduc", "1" },
+        { "Nhà chính trước", "nhachinhtruoc", "0" },
+        { "Nhà chính sau", "nhachinhsau", "0" },
+        { "Nhà phụ trái", "nhaphutrai", "0" },
+        { "Nhà phụ phải", "nhaphuphai", "0" },
+        { "Nhà kho", "nhakho", "0" },
+        { "Nhà vệ sinh", "nhavs", "0" },
+        { "Nhà đốt nhang", "nhadotnhang", "0" },
+        { "Hòn non bộ", "hon non bo", "0" },
+        { "Cột cờ", "CotCo", "0" },
+        { "Lăng mộ", "phanmo.001", "0" },
+        { "Tiểu cảnh", "tieucanh", "0" },
+        { "Xe cổ", "Xe", "0" },
+        { "Ban thờ chính", "banthoto", "1" },
+        { "Ban thờ trái", "banthotrai2 1", "1" },
+        { "Ban thờ phải", "banthophai2 1", "1" },
+        { "Kiệu", "KIEU", "1" },
+        { "Chuông lớn", "chuongto", "1" },
+        { "Hòm công đức", "homcongduc", "1" },
     };
 
     private sealed class AreaMap

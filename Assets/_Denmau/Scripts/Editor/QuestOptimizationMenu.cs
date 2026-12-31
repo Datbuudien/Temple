@@ -32,7 +32,7 @@ public static class QuestOptimizationMenu
     private const string TELEPORT_ROOT_NAME = "TeleportPoints";
     private const string GROUNDS_PADS_GROUP = "TempleGrounds";
     private static readonly string[] GROUNDS_ROOT_NAMES = { "Birds", "WindLeaves", "WindDetails", "NightLights", VisitorGuideMenu.DIRECTION_SIGNS_ROOT_NAME };
-    private static readonly string[] TEMPLE_ROOT_NAMES = { "AltarFires" };
+    private static readonly string[] TEMPLE_ROOT_NAMES = { "AltarFires", TempleSoundMenu.ROOT_NAME };
 
     // Gan mat qua (tay cam, menu) van khong bi cat; 0.01 lam do sau thieu chinh xac -> mat nhap nhay
     private const float CAMERA_NEAR = 0.05f;

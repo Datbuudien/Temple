@@ -18,8 +18,8 @@ public static class FlashlightBuilder
     private const string BEAM_MATERIAL_PATH = "Assets/_Denmau/Materials/Flashlight/M_FlashlightBeam.mat";
 
     // So lieu den, vi tri, kich thuoc: giong VrFlashlightBuilder cua Test_3D, tru do sang:
-    // 110 cua Test_3D nguoi dung che choi qua, giam 30% (18/12/2026)
-    private const float BEAM_INTENSITY = 77f;
+    // 110 cua Test_3D nguoi dung che choi qua, giam 30% (18/12/2026) roi giam them 50% (21/12/2026)
+    private const float BEAM_INTENSITY = 38.5f;
     private const float BEAM_RANGE = 30f;
     private const float BEAM_ANGLE = 50f;
     private const float BEAM_INNER_ANGLE = 18f;
@@ -86,7 +86,7 @@ public static class FlashlightBuilder
 
         Undo.RecordObject(beam, UNDO_NAME);
         beam.intensity = BEAM_INTENSITY;
-        return $"Flashlight: intensity {BEAM_INTENSITY:0}.";
+        return $"Flashlight: intensity {BEAM_INTENSITY:0.#}.";
     }
 
     private static Light CreateBeam(Transform anchor)

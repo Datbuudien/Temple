@@ -14,6 +14,8 @@ public class TeleportPadHighlight : MonoBehaviour
     [Tooltip("Material khi tia tro vao be.")]
     [SerializeField] private Material hoverMaterial;
 
+    public bool IsHovered { get; private set; }
+
     void Awake()
     {
         if (!HasReferences())
@@ -45,17 +47,24 @@ public class TeleportPadHighlight : MonoBehaviour
 
         anchor.firstHoverEntered.RemoveListener(OnFirstHoverEntered);
         anchor.lastHoverExited.RemoveListener(OnLastHoverExited);
-        padRenderer.sharedMaterial = normalMaterial;
+        SetHovered(false);
+    }
+
+    // Public cho ban xem tren may tinh (CastBindings): be sang theo tia cua kinh
+    public void SetHovered(bool hovered)
+    {
+        IsHovered = hovered;
+        padRenderer.sharedMaterial = hovered ? hoverMaterial : normalMaterial;
     }
 
     private void OnFirstHoverEntered(HoverEnterEventArgs args)
     {
-        padRenderer.sharedMaterial = hoverMaterial;
+        SetHovered(true);
     }
 
     private void OnLastHoverExited(HoverExitEventArgs args)
     {
-        padRenderer.sharedMaterial = normalMaterial;
+        SetHovered(false);
     }
 
     private bool HasReferences()

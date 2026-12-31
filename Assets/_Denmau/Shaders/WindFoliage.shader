@@ -28,10 +28,10 @@ Shader "DenMau/Environment/Wind Foliage"
         HLSLINCLUDE
         #include "WindCommon.hlsl"
 
-        // Nhip cua cay cao REFERENCE_TREE_HEIGHT (chu ky ~10 s nghieng, ~6 s canh): nhanh hon thi ca cay nhin nhu nhun nhay.
+        // Nhip cua cay cao REFERENCE_TREE_HEIGHT (chu ky ~9 s nghieng, ~5 s canh): nhanh hon thi ca cay nhin nhu nhun nhay.
         // Cay khac nhan them he so theo chieu cao (GetTreeSway)
-        static const float LEAN_SPEED = 0.6;
-        static const float BRANCH_SPEED = 1.1;
+        static const float LEAN_SPEED = 0.69;
+        static const float BRANCH_SPEED = 1.265;
         static const float REFERENCE_TREE_HEIGHT = 8.0;
         // Nhu con lac: cay to dao cham (cay 15 m ~0.73x), cay nho nhanh hon nhung chi toi 1.3x:
         // 1.8x lam cay canh trong chau (than go, ~2 m) lac nhanh nhu co, nguoi dung che ao
@@ -44,7 +44,7 @@ Shader "DenMau/Environment/Wind Foliage"
         static const float SWAY_DATA_UNIT = 0.05;
         static const float SWAY_DATA_BASE_OFFSET = 2048.0;
         static const float SWAY_DATA_PHASE_STEPS = 256.0;
-        static const float FLUTTER_SPEED = 7.7;
+        static const float FLUTTER_SPEED = 8.855;
         // La rung theo tung khuc ~40 cm (truoc ~1.3 m): song dai chay doc canh / than nam chung vat lieu voi la
         // (canhla, THANLA...) lam canh uon nhu con ran. Khuc ngan + bien do nho thi chi con la lap lanh
         static const float3 FLUTTER_WAVE = float3(17.3, 13.1, 15.7);

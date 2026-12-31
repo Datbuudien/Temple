@@ -13,57 +13,57 @@ MonoBehaviour:
   m_Name: MinimapLabels
   m_EditorClassIdentifier: Assembly-CSharp-Editor::MinimapLabelSet
   entries:
-  - text: Front Hall
+  - text: "Nh\xE0 ch\xEDnh tr\u01B0\u1EDBc"
     objectName: nhachinhtruoc
     inMainTemple: 0
-  - text: Rear Hall
+  - text: "Nh\xE0 ch\xEDnh sau"
     objectName: nhachinhsau
     inMainTemple: 0
-  - text: Left Wing
+  - text: "Nh\xE0 ph\u1EE5 tr\xE1i"
     objectName: nhaphutrai
     inMainTemple: 0
-  - text: Right Wing
+  - text: "Nh\xE0 ph\u1EE5 ph\u1EA3i"
     objectName: nhaphuphai
     inMainTemple: 0
-  - text: Storehouse
+  - text: "Nh\xE0 kho"
     objectName: nhakho
     inMainTemple: 0
-  - text: Restroom
+  - text: "Nh\xE0 v\u1EC7 sinh"
     objectName: nhavs
     inMainTemple: 0
-  - text: Incense House
+  - text: "Nh\xE0 \u0111\u1ED1t nhang"
     objectName: nhadotnhang
     inMainTemple: 0
-  - text: Rock Garden
+  - text: "H\xF2n non b\u1ED9"
     objectName: hon non bo
     inMainTemple: 0
-  - text: Flagpole
+  - text: "C\u1ED9t c\u1EDD"
     objectName: CotCo
     inMainTemple: 0
-  - text: Tomb
-    objectName: phanmo
+  - text: "L\u0103ng m\u1ED9"
+    objectName: phanmo.001
     inMainTemple: 0
-  - text: Garden
+  - text: "Ti\u1EC3u c\u1EA3nh"
     objectName: tieucanh
     inMainTemple: 0
-  - text: Old Vehicles
+  - text: "Xe c\u1ED5"
     objectName: Xe
     inMainTemple: 0
-  - text: Main Altar
+  - text: "Ban th\u1EDD ch\xEDnh"
     objectName: banthoto
     inMainTemple: 1
-  - text: Left Altar
+  - text: "Ban th\u1EDD tr\xE1i"
     objectName: banthotrai2 1
     inMainTemple: 1
-  - text: Right Altar
+  - text: "Ban th\u1EDD ph\u1EA3i"
     objectName: banthophai2 1
     inMainTemple: 1
-  - text: Palanquin
+  - text: "Ki\u1EC7u"
     objectName: KIEU
     inMainTemple: 1
-  - text: Great Bell
+  - text: "Chu\xF4ng l\u1EDBn"
     objectName: chuongto
     inMainTemple: 1
-  - text: Donation Box
+  - text: "H\xF2m c\xF4ng \u0111\u1EE9c"
     objectName: homcongduc
     inMainTemple: 1

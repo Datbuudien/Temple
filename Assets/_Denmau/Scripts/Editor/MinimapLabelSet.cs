@@ -10,7 +10,7 @@ public class MinimapLabelSet : ScriptableObject
     [Serializable]
     public class Entry
     {
-        [Tooltip("Chu hien tren ban do (tieng Anh).")]
+        [Tooltip("Chu hien tren ban do.")]
         [SerializeField] private string text;
         [Tooltip("Ten object trong model (Hierarchy) de dat nhan vao giua no.")]
         [SerializeField] private string objectName;

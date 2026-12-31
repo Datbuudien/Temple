@@ -18,6 +18,8 @@ public class ScreenFader : MonoBehaviour
     private float fadeSpeed;
     private float holdRemaining;
 
+    public float Alpha => alpha;
+
     void Awake()
     {
         if (fadeRenderer == null)
@@ -64,6 +66,19 @@ public class ScreenFader : MonoBehaviour
 
         SetAlpha(OPAQUE);
         StartFade(CLEAR, seconds, holdSeconds);
+    }
+
+    // Ban xem tren may tinh (CastBindings): dat thang do den dang thay tren kinh, khong tu mo dan
+    public void Show(float newAlpha)
+    {
+        if (propertyBlock == null || Mathf.Approximately(alpha, newAlpha))
+        {
+            return;
+        }
+
+        holdRemaining = 0f;
+        targetAlpha = newAlpha;
+        SetAlpha(newAlpha);
     }
 
     public void Clear()

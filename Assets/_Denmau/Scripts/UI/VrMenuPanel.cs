@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // Menu VR: nut A tay cam phai (InputReader.MenuTogglePressed) bat/tat bang chon buoi, thuyet minh, xem lai huong dan
-// + nut Quit thoat app. Dong bang = bam lai nut A.
+// + nut Quit thoat app (hoi lai truoc khi tat). Dong bang = bam lai nut A.
 // Nut thuyet minh / huong dan khong bat buoc: scene cu chua chay menu Setup Visitor Guide van dung duoc
 public class VrMenuPanel : MonoBehaviour
 {
@@ -21,6 +21,12 @@ public class VrMenuPanel : MonoBehaviour
     [SerializeField] private Button morningButton;
     [SerializeField] private Button eveningButton;
     [SerializeField] private Button quitButton;
+    [Tooltip("Bang hoi lai truoc khi thoat, phu kin menu, TAT san. De trong thi nut Quit thoat ngay.")]
+    [SerializeField] private GameObject quitConfirmRoot;
+    [Tooltip("Nut dong y thoat trong bang hoi lai.")]
+    [SerializeField] private Button quitConfirmButton;
+    [Tooltip("Nut o lai trong bang hoi lai.")]
+    [SerializeField] private Button quitCancelButton;
     [Tooltip("Nut bat / tat thuyet minh (to sang khi dang phat). De trong neu khong dung.")]
     [SerializeField] private Button narrationButton;
     [Tooltip("Chu tren nut thuyet minh, doi Play / Stop theo trang thai. De trong thi chi doi mau.")]
@@ -66,6 +72,12 @@ public class VrMenuPanel : MonoBehaviour
         eveningButton.onClick.AddListener(OnEveningClicked);
         quitButton.onClick.AddListener(OnQuitClicked);
         ApplyColors(quitButton, quitColor, quitHoverColor);
+        if (HasQuitConfirm())
+        {
+            quitConfirmButton.onClick.AddListener(OnQuitConfirmed);
+            quitCancelButton.onClick.AddListener(OnQuitCancelled);
+        }
+
         if (HasNarration())
         {
             narrationButton.onClick.AddListener(OnNarrationClicked);
@@ -128,6 +140,8 @@ public class VrMenuPanel : MonoBehaviour
         RemoveListeners(morningButton);
         RemoveListeners(eveningButton);
         RemoveListeners(quitButton);
+        RemoveListeners(quitConfirmButton);
+        RemoveListeners(quitCancelButton);
         RemoveListeners(narrationButton);
         RemoveListeners(tutorialButton);
     }
@@ -135,6 +149,8 @@ public class VrMenuPanel : MonoBehaviour
     public void Open()
     {
         PlaceInFrontOfHead();
+        // Lan truoc co the dong menu giua luc dang hoi thoat: mo lai phai thay menu binh thuong
+        ShowQuitConfirm(false);
         menuRoot.SetActive(true);
         OpenChanged?.Invoke(true);
     }
@@ -204,6 +220,35 @@ public class VrMenuPanel : MonoBehaviour
 
     private void OnQuitClicked()
     {
+        if (HasQuitConfirm())
+        {
+            ShowQuitConfirm(true);
+            return;
+        }
+
+        Quit();
+    }
+
+    private void OnQuitConfirmed()
+    {
+        Quit();
+    }
+
+    private void OnQuitCancelled()
+    {
+        ShowQuitConfirm(false);
+    }
+
+    private void ShowQuitConfirm(bool show)
+    {
+        if (quitConfirmRoot != null)
+        {
+            quitConfirmRoot.SetActive(show);
+        }
+    }
+
+    private void Quit()
+    {
         Close();
 #if UNITY_EDITOR
         UnityEditor.EditorApplication.isPlaying = false;
@@ -262,6 +307,11 @@ public class VrMenuPanel : MonoBehaviour
     {
         return inputReader != null && timeOfDay != null && menuRoot != null && head != null
             && morningButton != null && eveningButton != null && quitButton != null;
+    }
+
+    private bool HasQuitConfirm()
+    {
+        return quitConfirmRoot != null && quitConfirmButton != null && quitCancelButton != null;
     }
 
     private bool HasNarration()

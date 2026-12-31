@@ -26,6 +26,8 @@ public class VrFlashlight : MonoBehaviour
     private bool isReady;
     private float fullIntensity;
 
+    public bool IsOn => beam != null && beam.enabled;
+
     void Awake()
     {
         if (inputReader == null || timeOfDay == null || beam == null || beamGlow == null || handAnchor == null || headAnchor == null)
@@ -76,20 +78,8 @@ public class VrFlashlight : MonoBehaviour
         }
     }
 
-    private void OnFlashlightTogglePressed()
-    {
-        SetOn(!beam.enabled);
-    }
-
-    private void OnTimeOfDayChanged(TimeOfDay newTimeOfDay)
-    {
-        if (turnOnAtNight)
-        {
-            SetOn(newTimeOfDay == TimeOfDay.Evening);
-        }
-    }
-
-    private void SetOn(bool isOn)
+    // Public cho ban xem tren may tinh (CastBindings): den bat / tat theo kinh
+    public void SetOn(bool isOn)
     {
         // Beam da duoc dat lai cha sang tay cam -> luc thoat Play / doi scene no co the bi huy truoc OnDisable cua component nay
         if (beam == null || beamGlow == null)
@@ -105,6 +95,19 @@ public class VrFlashlight : MonoBehaviour
 
         beam.enabled = isOn;
         beamGlow.enabled = isOn;
+    }
+
+    private void OnFlashlightTogglePressed()
+    {
+        SetOn(!beam.enabled);
+    }
+
+    private void OnTimeOfDayChanged(TimeOfDay newTimeOfDay)
+    {
+        if (turnOnAtNight)
+        {
+            SetOn(newTimeOfDay == TimeOfDay.Evening);
+        }
     }
 
     // Anh sang giam theo binh phuong khoang cach -> nhan nguoc lai de be mat gan khong bi chay sang

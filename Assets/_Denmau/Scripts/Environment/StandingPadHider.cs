@@ -49,9 +49,15 @@ public class StandingPadHider : MonoBehaviour
         SetHiddenPad(null);
     }
 
-    private void OnTeleportEnded(LocomotionProvider provider)
+    // Public cho ban xem tren may tinh (CastBindings): may tinh khong co su kien teleport
+    public void Refresh()
     {
         SetHiddenPad(FindStandingPad());
+    }
+
+    private void OnTeleportEnded(LocomotionProvider provider)
+    {
+        Refresh();
     }
 
     private Renderer FindStandingPad()

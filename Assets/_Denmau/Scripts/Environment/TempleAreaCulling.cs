@@ -8,6 +8,10 @@ using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
 // Doi khu o afterStepLocomotion (truoc locomotionEnded) de StandingPadHider trong nhom vua bat kip nhan su kien teleport
 public class TempleAreaCulling : MonoBehaviour
 {
+    // Gia tri cua CurrentTemple, cung cach goi voi Den Van Phuong (co 2 den) de Scripts/Cast dung chung 1 code
+    public const int GROUNDS = -1;
+    private const int MAIN_TEMPLE = 0;
+
     [SerializeField] private TeleportationProvider teleportationProvider;
     [Tooltip("Cac bien dua vao den chinh.")]
     [SerializeField] private TemplePortalSign[] portalsIntoTemple;
@@ -40,6 +44,7 @@ public class TempleAreaCulling : MonoBehaviour
 
     // Khu dang dung (minimap chon ban do theo day): 2 model chong toa do nen khong suy duoc tu vi tri
     public bool IsInTemple => isInTemple;
+    public int CurrentTemple => isInTemple ? MAIN_TEMPLE : GROUNDS;
 
     void Awake()
     {
@@ -111,6 +116,19 @@ public class TempleAreaCulling : MonoBehaviour
 
         hasPendingArea = false;
         StopPortalFade();
+    }
+
+    // Ban xem tren may tinh (CastBindings): theo khu cua kinh, khong qua cong nen khong mo den o day
+    public void ShowArea(int temple)
+    {
+        if (!enabled || temple == CurrentTemple || temple < GROUNDS || temple > MAIN_TEMPLE)
+        {
+            return;
+        }
+
+        hasPendingArea = false;
+        isInTemple = temple == MAIN_TEMPLE;
+        ApplyArea(isInTemple);
     }
 
     private void OnUsedIntoTemple()
